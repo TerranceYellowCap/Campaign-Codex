@@ -1042,3 +1042,13 @@ i.pdot{cursor:default}
 .tsheet .s-top .tsearch{flex:1;min-width:0;margin:0 10px;padding:8px 12px;border-radius:99px;border:1.5px solid #d6c3a0;background:#fffaf0;font:500 15px var(--body);color:#2b2015}
 .tsheet .tcats.dim{opacity:.45}
 .tsheet .tgrid .mnote{grid-column:1/-1}
+
+/* ===== no bounce on re-render ===== */
+main.calm .pop,main.calm .tcard,main.calm .seg button.on,main.calm .tiles button.on,main.calm .listed .it,main.calm .step,main.calm .togglechips button.on,main.calm .mbadge,main.calm .secret.on .seal,main.calm .stamp,main.calm .down,main.calm .ini.now .num,main.calm nav.tabs button::after{animation:none!important}
+.seg button.on,.tiles button.on,.togglechips button.on,.listed .it,.step{animation:none}
+.dtray.calm{animation:none}
+#mSheet.calm .sheet,#mSheet.calm .sheet-bg{animation:none}
+.mpanel{animation:none}
+.mpanel.fresh{animation:popIn .25s}
+.mini-in{animation:none}
+nav.tabs button[aria-selected="true"]::after{animation:none}

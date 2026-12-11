@@ -26,7 +26,7 @@ function safeCol(c){return /^#[0-9a-f]{6}$/i.test(c||"")?c:"#5b4a8a"}
 function clean(e){const o={};o.title=String(e.title||"Event").slice(0,60);o.icon=String(e.icon||"✨").slice(0,4);o.color=safeCol(e.color);o.desc=String(e.desc||"").slice(0,600);o.rules=(Array.isArray(e.rules)?e.rules:[]).map(r=>String(r).trim().slice(0,300)).filter(Boolean).slice(0,20);
  const d=e.dur||{};o.dur={n:Math.max(0,Math.min(999,parseInt(d.n,10)||0)),unit:EV_UNITS.some(u=>u[0]===d.unit)?d.unit:"inf"};return o}
 let host=null;
-function open(html){close();host=document.createElement("div");host.className="evhost";host.innerHTML=`<div class="sheet-bg"><div class="sheet evsheet" role="dialog" aria-modal="true">${html}</div></div>`;document.body.appendChild(host);const bg=host.firstChild;bg.addEventListener("pointerdown",ev=>{if(ev.target===bg)close()});return host.querySelector(".sheet")}
+function open(html){const again=!!host;const sc=again&&host.querySelector(".sheet")?host.querySelector(".sheet").scrollTop:0;close();host=document.createElement("div");host.className="evhost";host.innerHTML=`<div class="sheet-bg"${again?' style="animation:none"':""}><div class="sheet evsheet" role="dialog" aria-modal="true"${again?' style="animation:none"':""}>${html}</div></div>`;if(again)requestAnimationFrame(()=>{const sh=host&&host.querySelector(".sheet");if(sh)sh.scrollTop=sc});document.body.appendChild(host);const bg=host.firstChild;bg.addEventListener("pointerdown",ev=>{if(ev.target===bg)close()});return host.querySelector(".sheet")}
 function close(){if(host){host.remove();host=null}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&host)close()});
 function view(id){const e=C.byId(id);if(!e)return;const D=isDM();const d=e.dur||{};

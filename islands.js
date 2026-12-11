@@ -20,7 +20,7 @@ function group(scope,items,keyOf){const is=list(scope);const byId={};is.forEach(
  /* merge consecutive ungrouped */
  const m=[];for(const g of out){const p=m[m.length-1];if(!g.isl&&p&&!p.isl)p.items.push(...g.items);else m.push(g)}return m}
 let host=null;
-function open(html){close();host=document.createElement("div");host.className="evhost";host.innerHTML=`<div class="sheet-bg"><div class="sheet islsheet" role="dialog" aria-modal="true">${html}</div></div>`;document.body.appendChild(host);const bg=host.firstChild;bg.addEventListener("pointerdown",ev=>{if(ev.target===bg)close()});return host.querySelector(".sheet")}
+function open(html){const again=!!host;const sc=again&&host.querySelector(".sheet")?host.querySelector(".sheet").scrollTop:0;close();host=document.createElement("div");host.className="evhost";host.innerHTML=`<div class="sheet-bg"${again?' style="animation:none"':""}><div class="sheet islsheet" role="dialog" aria-modal="true"${again?' style="animation:none"':""}>${html}</div></div>`;if(again)requestAnimationFrame(()=>{const sh=host&&host.querySelector(".sheet");if(sh)sh.scrollTop=sc});document.body.appendChild(host);const bg=host.firstChild;bg.addEventListener("pointerdown",ev=>{if(ev.target===bg)close()});return host.querySelector(".sheet")}
 function close(){if(host){host.remove();host=null}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&host)close()});
 /* manager: members = [{id,title,sub}] items that can be assigned via field "island" */

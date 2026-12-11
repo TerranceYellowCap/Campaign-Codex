@@ -206,8 +206,9 @@ function render(){
  const m=$("#main"),st=m.scrollTop;
  if(inCamp&&state.tab==="map"&&window.CodexMap){const bn=banner();const host=$("#mapHost");if(render.keep&&host&&host.firstElementChild&&m.dataset.mapCamp===state.filter&&m.dataset.bn===bn){render.keep=false;window.CodexMap.draw();return}m.dataset.mapCamp=state.filter;m.dataset.bn=bn}else{delete m.dataset.mapCamp}
  const fn=!inCamp?viewCampaigns:{overview:()=>viewCampDetail(byId(state.filter)),story:viewStory,map:()=>`<div id="mapHost" class="maphost">${window.CodexMap?"":`<div class="empty">Loading map…</div>`}</div>`,lore:viewLore,quests:viewQuests,party:viewParty}[state.tab];
- m.innerHTML=`<div class="page" role="tabpanel" aria-labelledby="tab-${state.tab}"${render.keep?' style="animation:none"':""}>${banner()}${fn()}</div>`;
- if(render.keep)m.scrollTop=st;render.keep=false;
+ const vk=state.filter+"|"+state.tab,same=render.vk===vk;render.vk=vk;const calm=same||render.keep;m.classList.toggle("calm",calm);
+ m.innerHTML=`<div class="page" role="tabpanel" aria-labelledby="tab-${state.tab}"${calm?' style="animation:none"':""}>${banner()}${fn()}</div>`;
+ if(calm)m.scrollTop=st;render.keep=false;
  const isMap=inCamp&&state.tab==="map";m.classList.toggle("mapmode",isMap);if(isMap&&window.CodexMap)window.CodexMap.mount($("#mapHost"));
  resolveNames([...Object.values(source()).flatMap(i=>[i.createdBy,i.updatedBy,...(i.players||[])]),...Object.keys(state.players)]);
 }

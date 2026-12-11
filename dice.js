@@ -110,7 +110,7 @@ function sum(){const el=tray&&tray.querySelector("#dSum");if(!el)return;const p=
  const adv=tray.querySelector("#dAdv");if(adv)adv.hidden=!(p.length===1&&p[0].s===20&&p[0].n===1);const go=tray.querySelector("[data-dk=roll]");if(go)go.disabled=!p.length}
 function draw(){
  const S=SETS[D.set];
- tray.innerHTML=`<div class="dtray" role="dialog" aria-label="Dice"><div class="s-top"><span class="s-kind">DICE</span><button class="x" data-dk="close" aria-label="Close">×</button></div>
+ const dsc=tray.querySelector(".dtray");const dst=dsc?dsc.scrollTop:0;tray.innerHTML=`<div class="dtray${dsc?" calm":""}" role="dialog" aria-label="Dice"><div class="s-top"><span class="s-kind">DICE</span><button class="x" data-dk="close" aria-label="Close">×</button></div>
  <div class="dset" style="color:${S.b}">${SIDES.map(s=>`<button class="dbtn" data-dk="add" data-s="${s}">${dieIcon(s)}<span>${s===100?"d%":"d"+s}</span>${D.pool[s]?`<i class="cnt">${D.pool[s]}</i>`:""}</button>`).join("")}</div>
  <div class="dsum" id="dSum"></div>
  <div class="drow2"><span class="lbl">Modifier</span><div class="stepper"><button type="button" data-dk="mod" data-d="-1" aria-label="Lower modifier">−</button><input id="dMod" type="number" inputmode="numeric" value="${D.mod}" aria-label="Modifier"><button type="button" data-dk="mod" data-d="1" aria-label="Raise modifier">+</button></div></div>
@@ -118,7 +118,7 @@ function draw(){
  <input class="ln" id="dLabel" placeholder="What's it for? (optional)" value="${esc(D.label)}" style="margin-top:10px">
  <div class="dcols">${Object.entries(SETS).map(([k,s])=>`<button class="dcol${D.set===k?" on":""}" data-dk="set" data-v="${k}" style="background:linear-gradient(135deg,${s.b},${s.a})" aria-label="${s.n} dice" title="${s.n}"></button>`).join("")}</div>
  <div class="dgo"><button class="btn ghost sm" data-dk="clear">Clear</button><button class="btn droll" data-dk="roll">Roll</button></div>
- <div class="dlogh"><span class="lbl">Recent rolls</span><button class="msc2${D.others?" on":""}" data-dk="others">${D.others?"Showing":"Hiding"} others' rolls</button></div><div class="dlog" id="dLog">${logHtml()}</div></div>`;
+ <div class="dlogh"><span class="lbl">Recent rolls</span><button class="msc2${D.others?" on":""}" data-dk="others">${D.others?"Showing":"Hiding"} others' rolls</button></div><div class="dlog" id="dLog">${logHtml()}</div></div>`;if(dsc){const nd=tray.querySelector(".dtray");if(nd)nd.scrollTop=dst}
  sum();
 }
 async function click(e){const b=e.target.closest("[data-dk]");if(!b)return;e.stopPropagation();const k=b.dataset.dk;
