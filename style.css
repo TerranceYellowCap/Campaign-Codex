@@ -1060,3 +1060,9 @@ nav.tabs button[aria-selected="true"]::after{animation:none}
 .tlay .msc.sm{padding:2px 7px;min-width:0}
 .fxrow.tlays,.fxrow.tlays .tlh,.tlay b{color:#f3e7cc}
 .tlay{background:rgba(20,15,10,.55)}
+.sync{cursor:pointer}.sync.warn{color:#f0c674;border-color:#8a6a2a}
+.syncbody{display:grid;gap:12px;padding:4px 2px 8px}
+.synccard{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px}
+.synccard b{display:block;font-size:15px;margin-bottom:4px}.synccard p{margin:0 0 10px;font-size:14px;line-height:1.45;opacity:.85}
+.synccard.ok{border-color:#3e6a50}.synccard.ok b{color:var(--green)}.synccard.warn{border-color:#b08a3a}
+.synccard .links{display:flex;gap:8px;flex-wrap:wrap}

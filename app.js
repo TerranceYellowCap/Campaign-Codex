@@ -104,7 +104,7 @@ function all(kind){
 function byId(id){return source()[id]}
 function canEditItem(i){if(!state.canWrite||!i)return false;if(state.role==="dm")return true;if(i.kind==="character"||i.kind==="journal")return meOr(i.createdBy);return i.kind==="initiative"}
 function canCreate(kind){return state.canWrite&&(state.role==="dm"||kind==="character"||kind==="journal")}
-function setSync(){const s=$("#sync");if(state.mode==="cloud"){s.textContent="Shared · live";s.className="sync ok"}else if(state.mode==="local"){s.textContent="This device only";s.className="sync"}else{s.textContent="Loading…";s.className="sync"}
+function setSync(){const s=$("#sync");if(state.mode==="cloud"){s.textContent=(stranded().length?"● ":"")+"Synced · live";s.className="sync ok"+(stranded().length?" warn":"")}else if(state.mode==="local"){s.textContent="This device only";s.className="sync"}else{s.textContent="Loading…";s.className="sync"}
  const r=$("#role");if(state.preview){r.hidden=false;r.innerHTML="Previewing ×";r.className="role player"}else if(state.role){r.hidden=false;r.innerHTML=(state.role==="dm"?"Dungeon Master":"Player")+" ⇄";r.className="role"+(state.role==="dm"?"":" player")}else r.hidden=true;
  document.body.classList.toggle("ro",!state.canWrite);undoBtn()}
 function loadLocal(){try{const raw=localStorage.getItem(LKEY);const o=raw?JSON.parse(raw):{};state.pub={};state.sec={};for(const i of Object.values(o))(i.secret?state.sec:state.pub)[i.id]=i}catch(e){state.pub={};state.sec={}}}
@@ -137,7 +137,7 @@ async function delItem(it,opt){
 function noEx(){try{return localStorage.getItem(LKEY+"-noex")==="1"}catch(e){return false}}
 function setNoEx(){try{localStorage.setItem(LKEY+"-noex","1")}catch(e){}}
 function calcExample(){const real=Object.values(Object.assign({},state.pub,state.sec)).some(i=>i.kind==="campaign"&&mine(i));state.example=!real&&!noEx()}
-function afterLoad(){calcExample();setSync();render()}
+function afterLoad(){calcExample();setSync();render();if(state.mode==="cloud"&&strandedCamps())setTimeout(()=>toast("Some campaigns are only on this device. Tap Synced to move them"),1200)}
 function goLocal(){if(state.mode!=="loading")return;state.mode="local";loadLocal();afterLoad()}
 function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<8;i++){c+=A[Math.floor(Math.random()*A.length)];if(i===3)c+="-"}return c}
 let makingCode=false;
@@ -221,6 +221,7 @@ async function backupCamp(cid){const c=byId(cid);if(!c)return;const items=Object
  if(window.CodexSheet&&window.CodexSheet.saveFile)await window.CodexSheet.saveFile(name,data);else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}}
 function restoreCamp(){const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;let o;try{o=JSON.parse(await file.text())}catch(e){toast("That file isn't a backup");return}
  if(!o||o.format!=="campaign-codex-backup"||!Array.isArray(o.items)){toast(o&&o.format==="campaign-codex-character"?"That's a character file. Import it from a character sheet":"That file isn't a Campaign Codex backup");return}
+ if(o.all){$("#sheetRoot").innerHTML="";await restoreAll(o);return}
  const old=o.campaign,items=o.items.filter(i=>i&&typeof i==="object"&&typeof i.id==="string"&&typeof i.kind==="string").slice(0,3000);if(!items.some(i=>i.id===old&&i.kind==="campaign")){toast("Backup is missing its campaign");return}
  if(state.example)await exitExample(false);
  const map={};for(const i of items)map[i.id]=i.id===old?uid():i.id==="ini-"+old?null:uid();const nc=map[old];map["ini-"+old]="ini-"+nc;
@@ -228,6 +229,29 @@ function restoreCamp(){const f=document.createElement("input");f.type="file";f.a
  toast("Importing "+fix.length+" things…");let n=0;
  for(const i of fix){if(i.id===nc){i.title=(i.title||"Campaign")+" (restored)";i.createdBy=state.me||null}if(!i.createdBy)i.createdBy=state.me||null;i.updated=Date.now();if(await putItem(i,{noUndo:true})!==false)n++}
  UNDO.u.length=0;UNDO.r.length=0;undoBtn();toast("Restored "+n+" things");render()};f.click()}
+/* ---------- sync between devices ---------- */
+function localStash(){try{const o=JSON.parse(localStorage.getItem(LKEY)||"{}");return Object.values(o).filter(i=>i&&typeof i.id==="string"&&typeof i.kind==="string"&&i.kind!=="mapmove")}catch(e){return[]}}
+function stranded(){if(state.mode!=="cloud")return[];let moved={};try{moved=JSON.parse(localStorage.getItem(LKEY+"-moved")||"{}")}catch(e){}
+ const cur=source();return localStash().filter(i=>{const c=cur[i.id];if(c&&(c.updated||0)>=(i.updated||0))return false;return moved[i.id]!==(i.updated||0)})}
+function strandedCamps(){const S=stranded();return S.filter(i=>i.kind==="campaign").length}
+async function moveLocal(){const S=stranded();if(!S.length){toast("Nothing left to move");return}if(state.example)await exitExample(true);
+ toast("Moving "+S.length+" things…");let n=0,moved={};try{moved=JSON.parse(localStorage.getItem(LKEY+"-moved")||"{}")}catch(e){}
+ for(const i of S){const c=JSON.parse(JSON.stringify(i));if(!c.createdBy)c.createdBy=state.me||null;if(await putItem(c,{noUndo:true})!==false){n++;moved[i.id]=i.updated||0}}
+ try{localStorage.setItem(LKEY+"-moved",JSON.stringify(moved))}catch(e){}UNDO.u.length=0;UNDO.r.length=0;undoBtn();
+ toast("Moved "+n+" things to your account");setSync();render();openSync()}
+async function backupAll(){const items=Object.values(Object.assign({},state.pub,state.sec)).filter(i=>i.kind!=="mapmove").map(i=>JSON.parse(JSON.stringify(i)));if(!items.length){toast("Nothing to back up yet");return}
+ const data=JSON.stringify({format:"campaign-codex-backup",version:2,all:true,exported:new Date().toISOString(),items},null,1);const d=new Date(),name="Campaign Codex backup "+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+ if(window.CodexSheet&&window.CodexSheet.saveFile)await window.CodexSheet.saveFile(name,data);else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}}
+async function restoreAll(o){const items=o.items.filter(i=>i&&typeof i==="object"&&typeof i.id==="string"&&typeof i.kind==="string").slice(0,5000);if(state.example)await exitExample(true);
+ const cur=source();const todo=items.filter(i=>{const c=cur[i.id];return !c||(c.updated||0)<(i.updated||0)});if(!todo.length){toast("You're already up to date");return}
+ toast("Importing "+todo.length+" things…");let n=0;for(const i of todo){if(!i.createdBy)i.createdBy=state.me||null;if(await putItem(i,{noUndo:true})!==false)n++}
+ UNDO.u.length=0;UNDO.r.length=0;undoBtn();toast("Imported "+n+" things");render()}
+function openSync(){if(sheet)return;bundle=null;const cloud=state.mode==="cloud",S=stranded(),nc=S.filter(i=>i.kind==="campaign").length;
+ const stat=cloud?`<div class="synccard ok"><b>✓ Synced to your Claude account</b><p>Everything you change saves straight away. Open this same page on your phone, tablet or PC, signed in to Claude (the app or claude.ai), and it's all there. Changes show up live on the other device, no refresh needed.</p></div>`
+  :`<div class="synccard"><b>Only saved on this device</b><p>This happens when the page is opened outside Claude (like the downloaded zip) or it couldn't connect. Open the Campaign Codex page from your Claude account to sync. If you're already there, try reconnecting.</p><button class="btn sm" data-act="syncRetry">Reconnect</button></div>`;
+ const strand=cloud&&S.length?`<div class="synccard warn"><b>Found stuff only saved on this device</b><p>${S.length} thing${S.length>1?"s":""}${nc?` (${nc} campaign${nc>1?"s":""})`:""} from when this device was offline or on the zip. Move ${S.length>1?"them":"it"} into your account so every device sees ${S.length>1?"them":"it"}. If both have the same item, the newest edit wins.</p><button class="btn sm" data-act="syncMove">Move to my account</button></div>`:"";
+ $("#sheetRoot").innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sync" style="--kc:var(--gold)"><div class="s-top"><span class="s-kind">SYNC & BACKUP</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="syncbody">${stat}${strand}
+ <div class="synccard"><b>Backup file</b><p>Save everything (all campaigns, maps, characters, DM notes) to one file, or load one back in. It merges: newer edits win and nothing gets deleted.</p><div class="links"><button class="btn sm" data-act="syncBackup">Back up everything</button><button class="btn ghost sm" data-act="restore">Load a backup</button></div></div></div></div></div>`}
 function codeCard(){const p=state.players[state.me];const code=p&&p.code;
  return `<div class="codecard pop"><div><span class="lbl" style="margin:0 0 6px;color:#b9a687">YOUR PLAYERCODE</span>${code?`<div class="codetiles">${code.split("").map((ch,i)=>ch==="-"?`<i class="dash">–</i>`:`<b style="--i:${i}">${esc(ch)}</b>`).join("")}</div>`:`<div class="codetiles"><span style="color:#b9a687;font-style:italic">${state.mode==="cloud"?"Loading…":"Codes only work on the shared page"}</span></div>`}<p>Your DM uses this to add you to a campaign.</p></div>${code?`<button class="btn" data-copy="${esc(code)}">Copy</button>`:""}</div>`}
 function viewCampaigns(){
@@ -557,6 +581,7 @@ document.addEventListener("click",async e=>{
  if(d.act==="storyvis"&&curCamp()){(async()=>{if(state.example)await exitExample(false);const c=byId(curCamp());if(!c)return;const n=Object.assign({},c,{storyOpen:!c.storyOpen,updated:Date.now()});await putItem(n);toast(n.storyOpen?"Players can now see the Story":"Story hidden from players");render.keep=true;render()})();return}
  if(d.act==="backup"&&curCamp()){backupCamp(curCamp());return}
  if(d.act==="restore"){restoreCamp();return}
+ if(d.act==="syncMove"){moveLocal();return}if(d.act==="syncBackup"){backupAll();return}if(d.act==="syncRetry"){location.reload();return}
  if(d.act==="leave"&&curCamp()){if(t.dataset.armed!=="1"){t.dataset.armed="1";t.textContent="Tap again to leave";return}const c=byId(curCamp());if(!c)return;const o=JSON.parse(JSON.stringify(c));o.players=(o.players||[]).filter(x=>x!==state.me);await putItem(o);state.filter="all";render();toast("You left "+o.title);return}
  if(d.tab){go(d.tab);return}
  if(d.new){if(d.new==="character"&&window.CodexSheet){window.CodexSheet.create();return}openSheet(d.new);return}
@@ -679,7 +704,7 @@ function applyTheme(id,anim){const t=THEMES.find(x=>x.id===id)||THEMES[0];const 
 function openThemes(){if(sheet)return;bundle=null;
  $("#sheetRoot").innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Themes" style="--kc:var(--gold)"><div class="s-top"><span class="s-kind">THEMES</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="themes">${THEMES.map((t,i)=>`<button type="button" class="tcard${t.id===state.theme?" on":""}" style="--i:${i}" data-theme="${t.id}"><div class="tprev" style="background:${t.v.parch}"><div class="tb" style="background:${t.v.leather};border-bottom:2px solid ${t.v.gold}"></div><div class="tc2" style="background:${t.v.card};border-color:${t.v.line}"><span class="dot" style="background:${t.v.green}"></span><span class="dot" style="background:${t.v.gold}"></span><span class="dot" style="background:${t.v.wax}"></span><span class="ln2" style="background:${t.v.ink}"></span></div></div><div class="tname"><span>${t.name}</span>${t.id===state.theme?"✓":""}</div></button>`).join("")}</div></div></div>`}
 try{applyTheme(localStorage.getItem(LKEY+"-theme")||"parchment")}catch(e){applyTheme("parchment")}
-$("#themeBtn").addEventListener("click",openThemes);$("#undoBtn").addEventListener("click",()=>undoStep(false));$("#redoBtn").addEventListener("click",()=>undoStep(true));
+$("#themeBtn").addEventListener("click",openThemes);$("#sync").addEventListener("click",openSync);$("#undoBtn").addEventListener("click",()=>undoStep(false));$("#redoBtn").addEventListener("click",()=>undoStep(true));
 window.Codex={rich,plain,goLink,state,all,byId,putItem,delItem,recordUndo,undo:()=>undoStep(false),esc,uid,toast,exitExample,curCamp,CLASS_COL,render,LKEY,pname,STATS,mod,canEditItem,canCreate,quick,myName:()=>{const c=all("character").find(x=>x.createdBy===state.me&&(x.campaignIds||[]).includes(curCamp()));return state.role==="dm"?"DM":(c?c.title:pname(state.me))},onMapReady:()=>{if(state.tab==="map"&&state.filter!=="all"){render.keep=true;render()}}};
 if(!state.role)showStart();
 renderTabs();setSync();initCloud();
