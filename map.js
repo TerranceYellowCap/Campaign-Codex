@@ -273,7 +273,7 @@ function hitFlash(b){const el=world&&world.querySelector(`.tok[data-id="${CSS.es
 function build(){
  root=document.createElement("div");root.className="mapwrap";
  root.innerHTML=`<div class="mbar" id="mBar"></div>
- <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mfog" id="mFog"></canvas></div>
+ <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mterr mpropshi" id="mPropsHi"></canvas><canvas class="mfog" id="mFog"></canvas></div>
  <canvas class="mwx" id="mWx"></canvas><canvas class="mfx" id="mFx"></canvas><div class="mhint" id="mHint" hidden></div><div class="mtl" id="mTL"><div class="miniw" id="mIni" hidden></div><div class="mev" id="mEv" hidden></div></div><div class="mpend" id="mPend"></div>
  <div class="mzoom"><button data-m="zin" aria-label="Zoom in">${I.plus}</button><button data-m="zout" aria-label="Zoom out">${I.minus}</button><button data-m="fit" aria-label="Fit map">${I.fit}</button></div>
  <div class="mempty" id="mEmpty" hidden></div></div>
@@ -658,7 +658,7 @@ function varTex(g,id,k,bx,by,bw,bh,shape){const im=TR.imgs[id];if(!imgReady(im))
  const pat=g.createPattern(im,"repeat");pat.setTransform(new DOMMatrix().translateSelf(-bx,-by).scaleSelf(sc));g.globalCompositeOperation=shape?"source-in":"source-over";g.fillStyle=pat;g.fillRect(0,0,bw,bh);
  const m=map();if(!TNOROT.has(id)&&!(texDef(id)||{}).nr&&m){const N=tNoise(m);const t2=TR.tmp2||(TR.tmp2=document.createElement("canvas"));t2.width=bw;t2.height=bh;const h=t2.getContext("2d");
   [[90,.37,.71],[200,.83,.19]].forEach(([deg,ox,oy],i)=>{h.globalCompositeOperation="source-over";h.clearRect(0,0,bw,bh);const p=h.createPattern(im,"repeat");p.setTransform(new DOMMatrix().translateSelf(-bx+ox*im.width*sc,-by+oy*im.height*sc).rotateSelf(deg).scaleSelf(sc));h.fillStyle=p;h.fillRect(0,0,bw,bh);
-   const u=2*CELL*k;h.globalCompositeOperation="destination-in";h.imageSmoothingEnabled=true;h.imageSmoothingQuality="high";h.drawImage(N[i],bx/u+1.5,by/u+1.5,bw/u,bh/u,0,0,bw,bh);
+   const u=2*CELL*k;h.globalCompositeOperation="destination-in";h.imageSmoothingEnabled=true;h.imageSmoothingQuality="low";h.drawImage(N[i],bx/u+1.5,by/u+1.5,bw/u,bh/u,0,0,bw,bh);
    g.globalCompositeOperation="source-atop";g.drawImage(t2,0,0)})}
  g.globalCompositeOperation="source-over";return true}
 function tPath(g,p,k,ox,oy){g.beginPath();const X=i=>p[i]*k-ox,Y=i=>p[i+1]*k-oy;g.moveTo(X(0),Y(0));
@@ -672,7 +672,7 @@ function tBox(s,k){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const K=s.k;
 function tStroke(ctx,s,k,preview){
  if(!s||(!s.k&&(!s.p||s.p.length<2))||(s.k==="cells"&&!(s.c||[]).length))return null;const b=tBox(s,k);if(b.w<1||b.h<1)return b;
  const tmp=TR.tmp||(TR.tmp=document.createElement("canvas"));tmp.width=b.w;tmp.height=b.h;const g=tmp.getContext("2d");tMask(g,s,k,b);
- if(s.t){const t3=tTexInto(map(),s.t,k,b);if(!t3)return b;const h=t3.getContext("2d");h.globalCompositeOperation="destination-in";h.drawImage(tmp,0,0);h.globalCompositeOperation="source-over";ctx.drawImage(t3,b.x,b.y)}
+ if(s.t){const t3=TR.tmp3||(TR.tmp3=document.createElement("canvas"));t3.width=b.w;t3.height=b.h;if(!varTex(t3.getContext("2d"),s.t,k,b.x,b.y,b.w,b.h,false))return b;const h=t3.getContext("2d");h.globalCompositeOperation="destination-in";h.drawImage(tmp,0,0);h.globalCompositeOperation="source-over";ctx.drawImage(t3,b.x,b.y)}
  else if(preview){g.globalCompositeOperation="source-in";g.fillStyle="rgba(255,90,90,.45)";g.fillRect(0,0,b.w,b.h);g.globalCompositeOperation="source-over";ctx.drawImage(tmp,b.x,b.y)}
  else{ctx.globalCompositeOperation="destination-out";ctx.drawImage(tmp,b.x,b.y);ctx.globalCompositeOperation="source-over"}
  return b}
@@ -681,7 +681,7 @@ function tMask(g,s,k,b){
  g.lineCap=g.lineJoin="round";g.lineWidth=Math.max(1,s.r*2*k*(s.h?1:.72));g.strokeStyle=g.fillStyle="#000";
  if(s.k==="cells"){g.filter="none";const c=s.c,z=CELL*k;for(let i=0;i<c.length;i+=2)g.fillRect(Math.floor(c[i]*z-b.x),Math.floor(c[i+1]*z-b.y),Math.ceil(z)+1,Math.ceil(z)+1)}
  else if(s.k==="rect"||s.k==="ell"){const a=s.a,x=Math.min(a[0],a[2])*k-b.x,y=Math.min(a[1],a[3])*k-b.y,w=Math.abs(a[2]-a[0])*k,h=Math.abs(a[3]-a[1])*k;if(s.k==="rect"&&s.o)g.lineJoin="miter";g.beginPath();if(s.k==="rect")g.rect(x,y,w,h);else g.ellipse(x+w/2,y+h/2,Math.max(.5,w/2),Math.max(.5,h/2),0,0,Math.PI*2);if(s.o)g.stroke();else g.fill()}
- else{g.filter="none";tFreeSegs(g,s,k,b.x,b.y,0,true)}g.filter="none"}
+ else{g.filter="none";tFreeMask(g,s,k,b.x,b.y,null)}g.filter="none"}
 /* texture tile cache: textures rendered once per 512px tile, reused by every stroke + live preview */
 const TT=512;TR.tc=new Map();
 function tTile(m,id,k,tx,ty){const key=id+"|"+(m?m.id:"")+"|"+k.toFixed(4)+"|"+tx+"|"+ty;let c=TR.tc.get(key);if(c){TR.tc.delete(key);TR.tc.set(key,c);return c}
@@ -696,16 +696,24 @@ function tSize(c,m,k){const W=m.cols*CELL,H=m.rows*CELL,key=m.id+"|"+W+"x"+H;if(
 function terrOf(m){return m.terr||{}}
 function drawTerr(m){
  const c=root.querySelector("#mTerr"),pc=root.querySelector("#mProps"),lc=root.querySelector("#mTerrLive");if(!c)return;
- const on=M.layers.terr!==false;c.style.display=pc.style.display=lc.style.display=on?"":"none";if(!on)return;
+ const on=M.layers.terr!==false;const ph=root.querySelector("#mPropsHi");c.style.display=pc.style.display=lc.style.display=ph.style.display=on?"":"none";if(!on)return;
  const t=terrOf(m),S=t.s||[],k=tK(m);
  const need=[...new Set([t.b,...S.map(s=>s.t)].filter(Boolean))].filter(id=>texDef(id));
  const miss=need.filter(id=>!imgReady(TR.imgs[id]));miss.forEach(texLoad);
  if(!miss.length){
   if(tSize(c,m,k))TR.n=-1;tSize(lc,m,k);const ctx=c.getContext("2d");
   const lastOk=TR.n===0||(TR.n>0&&S.length>=TR.n&&JSON.stringify(S[TR.n-1])===TR.key);
-  if(TR.n>=0&&lastOk&&TR.base===(t.b||"")&&TR.map===m.id){for(let i=TR.n;i<S.length;i++)tStroke(ctx,S[i],k)}
-  else{ctx.clearRect(0,0,c.width,c.height);if(t.b){const ch=document.createElement("canvas"),CH=1024;for(let y=0;y<c.height;y+=CH)for(let x=0;x<c.width;x+=CH){const w=Math.min(CH,c.width-x),h=Math.min(CH,c.height-y);ch.width=w;ch.height=h;if(varTex(ch.getContext("2d"),t.b,k,x,y,w,h,false))ctx.drawImage(ch,x,y)}}for(const s of S)tStroke(ctx,s,k)}
-  TR.n=S.length;TR.key=S.length?JSON.stringify(S[S.length-1]):"";TR.base=t.b||"";TR.map=m.id;
+  const same=TR.n>=0&&TR.base===(t.b||"")&&TR.map===m.id;
+  const undo=same&&TR.lastS&&S.length===TR.n-1&&(S.length===0?TR.key2==="":JSON.stringify(S[S.length-1])===TR.key2);
+  let from=S.length;if(same&&lastOk){from=TR.n}
+  else if(undo){const b=tBox(TR.lastS,k),x=Math.max(0,Math.floor(b.x)-2),y=Math.max(0,Math.floor(b.y)-2),w=Math.min(c.width,Math.ceil(b.x+b.w)+2)-x,h=Math.min(c.height,Math.ceil(b.y+b.h)+2)-y;
+   if(w>0&&h>0){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.clearRect(x,y,w,h);
+    if(t.b){const ch=TR.tmp4||(TR.tmp4=document.createElement("canvas"));ch.width=w;ch.height=h;if(varTex(ch.getContext("2d"),t.b,k,x,y,w,h,false))ctx.drawImage(ch,x,y)}
+    for(const s2 of S){const q=tBox(s2,k);if(q.x<x+w&&q.x+q.w>x&&q.y<y+h&&q.y+q.h>y)tStroke(ctx,s2,k)}ctx.restore()}}
+  else{ctx.clearRect(0,0,c.width,c.height);if(t.b){const ch=document.createElement("canvas"),CH=1024;for(let y=0;y<c.height;y+=CH)for(let x=0;x<c.width;x+=CH){const w=Math.min(CH,c.width-x),h=Math.min(CH,c.height-y);ch.width=w;ch.height=h;if(varTex(ch.getContext("2d"),t.b,k,x,y,w,h,false))ctx.drawImage(ch,x,y)}}from=0}
+  let n=from;const t0=performance.now();while(n<S.length){tStroke(ctx,S[n],k);n++;if(performance.now()-t0>14&&n<S.length&&!M.tLive)break}
+  TR.n=n;TR.key=n?JSON.stringify(S[n-1]):"";TR.key2=n>1?JSON.stringify(S[n-2]):"";TR.lastS=n===S.length&&n?S[n-1]:null;
+  if(n<S.length&&!TR.slice){TR.slice=requestAnimationFrame(()=>{TR.slice=0;const mm=map();if(mm&&mm.id===m.id)drawTerr(mm)})}TR.base=t.b||"";TR.map=m.id;
   if(!M.tLive&&TR.liveBox){lc.getContext("2d").clearRect(0,0,lc.width,lc.height);TR.liveBox=null}
  }
  drawProps(m,pc,k);
@@ -722,42 +730,50 @@ function drawProp(g,q,k){const a=propDef(q.a);if(!a||!imgReady(TR.atl[a.a]))retu
  const co=Math.cos(r),si=Math.sin(r),fx=q.f?-1:1;
  g.setTransform(co*fx,si*fx,-si,co,x,y+c.off);g.drawImage(c.sh,-W/2-c.pad,-H/2-c.pad);
  g.setTransform(co*fx,si*fx,-si,co,x,y);g.drawImage(c.sp,-W/2,-H/2);g.setTransform(1,0,0,1,0,0)}
+const LAY=[["Floor","Rugs, paths, ponds — under everything"],["Objects","Furniture, rocks, bushes"],["Above","Trees, roofs — drawn over tokens"]];
+function lyr(q){const l=q.l==null?1:+q.l;return l>=0&&l<=2?l:1}
+function defLayer(a){const n=((a&&a.n)||"").toLowerCase();if(/\b(rug|carpet|runner|magic circle|path|trail|pond|pool|patch|floor|lily pad|puddle|leaf litter|moss tuft|pebble|dirt|clearing)\b/.test(n)&&!/tree|stump/.test(n))return 0;if(/\b(tree|roof|canopy|chandelier|willow|thicket)\b/.test(n)&&!/stump|sapling|small tree|fallen/.test(n))return 2;return 1}
+function propOrder(P){return P.map((q,i)=>[q,i]).sort((x,y)=>lyr(x[0])-lyr(y[0])||x[1]-y[1]).map(x=>x[0])}
 function drawProps(m,pc,k){
  const P=propsOf(m);const need=[...new Set(P.map(q=>{const a=propDef(q.a);return a?a.a:-1}).filter(i=>i!==-1))];
  const miss=need.filter(i=>!imgReady(TR.atl[i])&&!(TR.atlBad&&TR.atlBad[i]));miss.forEach(atlLoad);if(miss.length)return;
- const rs=tSize(pc,m,k);const prev=pc._P;
- if(!rs&&prev===P){drawTsel(m);return}
- const sigOf=q=>q.id+"|"+q.a+"|"+q.x+"|"+q.y+"|"+(q.s||1)+"|"+(q.r||0)+"|"+(q.f||0);
- const sigs=P.map(sigOf);const old=pc._sigs;pc._P=P;pc._sigs=sigs;
- if(!rs&&old&&pc._map===m.id&&pc._k===k){
-  if(old.length===sigs.length&&old.every((x,i)=>x===sigs[i])){drawTsel(m);return}
-  if(sigs.length>old.length&&old.every((x,i)=>x===sigs[i])){const g=pc.getContext("2d");for(let i=old.length;i<P.length;i++)drawProp(g,P[i],k);g.setTransform(1,0,0,1,0,0);drawTsel(m);return}}
- pc._map=m.id;pc._k=k;
- const g=pc.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pc.width,pc.height);for(const q of P)drawProp(g,q,k);g.setTransform(1,0,0,1,0,0);
+ const hid=M.tLayHide||{};const lo=[],hi=[];for(const q of P){const l=lyr(q);if(hid[l])continue;(l===2?hi:lo).push(q)}
+ drawPropSet(pc,m,k,propOrder(lo),P);drawPropSet(root.querySelector("#mPropsHi"),m,k,hi,P);
  drawTsel(m)}
+function drawPropSet(pc,m,k,L,P){
+ const rs=tSize(pc,m,k);
+ const sigOf=q=>q.id+"|"+q.a+"|"+q.x+"|"+q.y+"|"+(q.s||1)+"|"+(q.r||0)+"|"+(q.f||0)+"|"+lyr(q);
+ const sigs=L.map(sigOf);const old=pc._sigs;pc._sigs=sigs;
+ if(!rs&&old&&pc._map===m.id&&pc._k===k){
+  if(old.length===sigs.length&&old.every((x,i)=>x===sigs[i]))return;
+  if(sigs.length>old.length&&old.every((x,i)=>x===sigs[i])){propRun(pc,pc.getContext("2d"),L,sigs,old.length,k,m);return}}
+ pc._map=m.id;pc._k=k;
+ const g=pc.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pc.width,pc.height);propRun(pc,g,L,sigs,0,k,m)}
+function propRun(pc,g,L,sigs,i,k,m){const t0=performance.now();while(i<L.length){drawProp(g,L[i],k);i++;if(performance.now()-t0>14&&i<L.length&&!M.tDraftP)break}g.setTransform(1,0,0,1,0,0);
+ if(i<L.length){pc._sigs=sigs.slice(0,i);if(!TR.pslice)TR.pslice=requestAnimationFrame(()=>{TR.pslice=0;const mm=map();if(mm&&mm.id===m.id)drawTerr(mm)})}}
 function drawTsel(m){let el=root.querySelector("#mTsel");const q=M.tool==="terrain"&&M.tsel&&propsOf(m).find(x=>x.id===M.tsel);if(!q){if(el)el.hidden=true;return}const a=propDef(q.a);if(!a){el.hidden=true;return}
  const{w,h}=pSize(a,q);el.hidden=false;el.style.cssText=`left:${q.x-w/2}px;top:${q.y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${+q.r||0}deg)`}
-function tHit(m,w){const P=propsOf(m);for(let i=P.length-1;i>=0;i--){const q=P[i],a=propDef(q.a);if(!a)continue;const{w:pw,h:ph}=pSize(a,q);const r=-(+q.r||0)*Math.PI/180,dx=w.x-q.x,dy=w.y-q.y;const lx=dx*Math.cos(r)-dy*Math.sin(r),ly=dx*Math.sin(r)+dy*Math.cos(r);if(Math.abs(lx)<pw*.45&&Math.abs(ly)<ph*.45)return q}return null}
+function tHit(m,w){const hid=M.tLayHide||{},lk=M.tLayLock||{};const P=propOrder(propsOf(m)).filter(q=>!hid[lyr(q)]&&!lk[lyr(q)]);for(let i=P.length-1;i>=0;i--){const q=P[i],a=propDef(q.a);if(!a)continue;const{w:pw,h:ph}=pSize(a,q);const r=-(+q.r||0)*Math.PI/180,dx=w.x-q.x,dy=w.y-q.y;const lx=dx*Math.cos(r)-dy*Math.sin(r),ly=dx*Math.sin(r)+dy*Math.cos(r);if(Math.abs(lx)<pw*.45&&Math.abs(ly)<ph*.45)return q}return null}
 function bUn(a,b){if(!a)return b;if(!b)return a;const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return{x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}}
 function tLiveStart(m){const lc=root.querySelector("#mTerrLive");const k=tK(m);tSize(lc,m,k);const mk=TR.mask||(TR.mask=document.createElement("canvas"));
  if(mk.width!==lc.width||mk.height!==lc.height){mk.width=lc.width;mk.height=lc.height}else mk.getContext("2d").clearRect(0,0,mk.width,mk.height);
  if(TR.liveBox){lc.getContext("2d").clearRect(TR.liveBox.x,TR.liveBox.y,TR.liveBox.w,TR.liveBox.h)}TR.liveBox=null;TR.liveI=0;TR.shapeBox=null;tLiveDraw(m)}
 function tLiveDraw(m){if(TR.raf)return;TR.raf=requestAnimationFrame(()=>{TR.raf=0;tLiveFrame(m)})}
 /* free brush strokes are drawn piece by piece (each piece blurred on its own); live preview and final use the same code so they look identical */
-function tFreeSegs(g,s,k,ox,oy,j0,tail){const p=s.p,n=p.length/2,X=i=>p[2*i]*k-ox,Y=i=>p[2*i+1]*k-oy,pad=s.r*k*1.5+4;let d=null;
- const bl=s.h?0:Math.max(1,s.r*k*.34),lw=Math.max(1,s.r*2*k*(s.h?1:.72));
- const seg=(pts,fn)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
-  const sb={x:Math.floor(x0-pad),y:Math.floor(y0-pad),w:Math.ceil(x1-x0+2*pad)+2,h:Math.ceil(y1-y0+2*pad)+2};
-  const tc=TR.segc2||(TR.segc2=document.createElement("canvas"));tc.width=sb.w;tc.height=sb.h;const q=tc.getContext("2d");q.translate(-sb.x,-sb.y);
-  q.filter=bl?`blur(${bl.toFixed(1)}px)`:"none";q.lineCap=q.lineJoin="round";q.lineWidth=lw;q.strokeStyle="#000";q.beginPath();fn(q);q.stroke();
-  g.drawImage(tc,sb.x,sb.y);d=bUn(d,sb)};
- const mid=i=>[(X(i)+X(i+1))/2,(Y(i)+Y(i+1))/2];
- if(j0===0)seg([[X(0),Y(0)]],q=>{q.moveTo(X(0),Y(0));q.lineTo(X(0)+.01,Y(0))});
- for(let j=Math.max(2,j0);j<n;j++){const a=j===2?[X(0),Y(0)]:mid(j-2),e=mid(j-1);seg([a,[X(j-1),Y(j-1)],e],q=>{q.moveTo(a[0],a[1]);q.quadraticCurveTo(X(j-1),Y(j-1),e[0],e[1])})}
- if(tail&&n>=2){const e=n===2?[X(0),Y(0)]:mid(n-2);seg([e,[X(n-1),Y(n-1)]],q=>{q.moveTo(e[0],e[1]);q.lineTo(X(n-1),Y(n-1))})}
- return d}
+/* free strokes: whole path rendered at low res (blur is soft anyway), then scaled up. Same function for live preview + final, so they match */
+function tFreeMask(g,s,k,ox,oy,clip){const p=s.p,n=p.length/2;if(!n)return null;
+ const bl=s.h?0:Math.max(1,s.r*k*.34),lw=Math.max(1,s.r*2*k*(s.h?1:.72));const f=bl?Math.max(1,Math.min(6,Math.floor(bl/2.2))):1;
+ const b=tBox(s,k);const X0=Math.floor(b.x/f)*f,Y0=Math.floor(b.y/f)*f,LW=Math.ceil((b.x+b.w-X0)/f)+2,LH=Math.ceil((b.y+b.h-Y0)/f)+2;
+ const lc=TR.lowc||(TR.lowc=document.createElement("canvas"));lc.width=LW;lc.height=LH;const q=lc.getContext("2d");
+ q.setTransform(1/f,0,0,1/f,-X0/f,-Y0/f);q.filter=bl?`blur(${(bl/f).toFixed(2)}px)`:"none";q.lineCap=q.lineJoin="round";q.lineWidth=lw;q.strokeStyle="#000";q.beginPath();
+ const X=i=>p[2*i]*k,Y=i=>p[2*i+1]*k;q.moveTo(X(0),Y(0));
+ if(n===1)q.lineTo(X(0)+.01,Y(0));else if(n===2)q.lineTo(X(1),Y(1));else{for(let j=1;j<n-1;j++)q.quadraticCurveTo(X(j),Y(j),(X(j)+X(j+1))/2,(Y(j)+Y(j+1))/2);q.lineTo(X(n-1),Y(n-1))}
+ q.stroke();q.filter="none";g.imageSmoothingEnabled=true;
+ if(clip){const cx=Math.max(clip.x,X0),cy=Math.max(clip.y,Y0),ex=Math.min(clip.x+clip.w,X0+LW*f),ey=Math.min(clip.y+clip.h,Y0+LH*f);if(ex<=cx||ey<=cy)return null;g.drawImage(lc,(cx-X0)/f,(cy-Y0)/f,(ex-cx)/f,(ey-cy)/f,cx-ox,cy-oy,ex-cx,ey-cy);return{x:cx,y:cy,w:ex-cx,h:ey-cy}}
+ g.drawImage(lc,0,0,LW,LH,X0-ox,Y0-oy,LW*f,LH*f);return{x:X0,y:Y0,w:LW*f,h:LH*f}}
 function tLiveFrame(m){const s=M.tLive;if(!s)return;const lc=root.querySelector("#mTerrLive"),mk=TR.mask;if(!lc||!mk)return;const k=tK(m),g=mk.getContext("2d");let d=null;
- if(!s.k&&!s.l){const n=s.p.length/2;if(n>TR.liveI||TR.liveI===0){d=tFreeSegs(g,s,k,0,0,TR.liveI,false);TR.liveI=n}}
+ if(!s.k&&!s.l){const n=s.p.length/2;if(n>TR.liveI||TR.liveI===0){const i0=Math.max(0,TR.liveI-3),p=s.p;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=i0;i<n;i++){x0=Math.min(x0,p[2*i]);x1=Math.max(x1,p[2*i]);y0=Math.min(y0,p[2*i+1]);y1=Math.max(y1,p[2*i+1])}
+  const pad=s.r*k*1.4+12;const cl={x:Math.floor(x0*k-pad),y:Math.floor(y0*k-pad),w:Math.ceil((x1-x0)*k+2*pad),h:Math.ceil((y1-y0)*k+2*pad)};g.clearRect(cl.x,cl.y,cl.w,cl.h);d=tFreeMask(g,s,k,0,0,cl);TR.liveI=n}}
  else{if(TR.shapeBox)g.clearRect(TR.shapeBox.x,TR.shapeBox.y,TR.shapeBox.w,TR.shapeBox.h);const b=tBox(s,k);if(s.k!=="cells"&&!(s.p||s.a))return;const tc=TR.segc||(TR.segc=document.createElement("canvas"));tc.width=b.w;tc.height=b.h;tMask(tc.getContext("2d"),s,k,b);g.drawImage(tc,b.x,b.y);d=bUn(TR.shapeBox,b);TR.shapeBox=b}
  if(!d)return;const x=Math.max(0,d.x),y=Math.max(0,d.y);d={x,y,w:Math.min(lc.width,d.x+d.w)-x,h:Math.min(lc.height,d.y+d.h)-y};if(d.w<1||d.h<1)return;
  const lg=lc.getContext("2d");lg.clearRect(d.x,d.y,d.w,d.h);let t3;
@@ -802,7 +818,7 @@ function terrUp(m,g){
   if(g.moved)return;
   const q=tHit(m,g.w);
   if(q&&(M.tsel===q.id||!M.tArm)){M.tsel=q.id;drawPanel(m);drawTsel(m);return}
-  if(M.tArm){const a=propDef(M.tArm);if(!a)return;const n={id:uid(),a:a.id,x:Math.round(g.w.x),y:Math.round(g.w.y)};M.tsel=n.id;edit(mm=>{mm.terr=Object.assign({},mm.terr||{});mm.terr.p=(mm.terr.p||[]).concat([n])},true);return}
+  if(M.tArm){const a=propDef(M.tArm);if(!a)return;const n={id:uid(),a:a.id,x:Math.round(g.w.x),y:Math.round(g.w.y)};const dl=defLayer(a);if(dl!==1)n.l=dl;M.tsel=n.id;edit(mm=>{mm.terr=Object.assign({},mm.terr||{});mm.terr.p=(mm.terr.p||[]).concat([n])},true);return}
   if(M.tsel){M.tsel=null;drawPanel(m);drawTsel(m)}else toast("Pick a prop first")}}
 function tKeys(e){if(M.tool!=="terrain"||(M.tMode||"paint")!=="props")return false;const tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)))return false;
  const m=map();if(!m)return false;const ctl=e.ctrlKey||e.metaKey,key=(e.key||"").toLowerCase(),P=terrOf(m).p||[],cur=M.tsel&&P.find(x=>x.id===M.tsel);
@@ -810,14 +826,16 @@ function tKeys(e){if(M.tool!=="terrain"||(M.tMode||"paint")!=="props")return fal
  if(ctl&&(key==="c"||key==="x")){if(!cur)return false;e.preventDefault();M.tClip=Object.assign({},cur);M.tPasteN=0;try{navigator.clipboard&&navigator.clipboard.writeText("codex-prop:"+JSON.stringify({a:cur.a,s:cur.s,r:cur.r,f:cur.f})).catch(()=>{})}catch(_){};if(key==="x"){tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;toast("Cut")}else toast("Copied");return true}
  if(ctl&&key==="v"){if(!M.tClip)return false;const at=M.hoverW&&M.hoverW.x>=0&&M.hoverW.y>=0&&M.hoverW.x<=m.cols*CELL&&M.hoverW.y<=m.rows*CELL?{x:M.hoverW.x,y:M.hoverW.y}:null;const q=M.tClip;clearTimeout(M.pasteT);M.pasteT=setTimeout(()=>paste(q,at),120);return true}
  if(ctl&&key==="d"){if(!cur)return false;e.preventDefault();M.tPasteN=0;paste(cur,null);return true}
+ if(!ctl&&(key==="["||key==="]")&&cur){e.preventDefault();tEditProp((t,i,q)=>tStep(t,i,q,key==="]"?1:-1));return true}
  if(!ctl&&(key==="delete"||key==="backspace")){if(!cur)return false;e.preventDefault();tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;return true}
  if(!ctl&&key.startsWith("arrow")&&cur){e.preventDefault();const d=e.shiftKey?CELL:4;const dx=key==="arrowleft"?-d:key==="arrowright"?d:0,dy=key==="arrowup"?-d:key==="arrowdown"?d:0;tEditProp((t,i,q)=>{q.x+=dx;q.y+=dy});return true}
  return false}
+function tStep(t,i,q,d){const l=lyr(q);let j=i+d;while(j>=0&&j<t.length&&lyr(t[j])!==l)j+=d;if(j<0||j>=t.length)return;t.splice(i,1);t.splice(j,0,q)}
 function tEditProp(fn){const id=M.tsel;if(!id)return;edit(mm=>{const t=(mm.terr||{}).p||[];const i=t.findIndex(x=>x.id===id);if(i>=0)fn(t,i,t[i])},true)}
 function terrSub(){
  const mode=M.tMode||"paint",sz=M.tSize==null?1:M.tSize;
  const modes=[["paint","Paint",I.brush],["erase","Erase",I.eraser],["props","Props",I.terrain]].map(([k,l,ic])=>`<button class="msc${mode===k?" on":""}" data-m="tmode" data-v="${k}">${ic}${l}</button>`).join("");
- if(mode==="props"){const a=M.tArm&&propDef(M.tArm);return `<div class="fxwrap"><div class="fxrow">${modes}</div><div class="fxrow"><button class="msc on" data-m="tpick">${a?`<span class="tthumb sm">${propThumb(a,26)}</span>Placing · change`:`${I.plus}Pick a prop`}</button>${a?`<button class="msc" data-m="tunarm">Stop placing</button>`:""}${(terrOf(map()||{}).p||[]).length?`<button class="msc" data-m="tpclear">${M.tArmClear?"Sure? Remove all props":"Clear props"}</button>`:""}</div></div>`}
+ if(mode==="props"){const a=M.tArm&&propDef(M.tArm);return `<div class="fxwrap"><div class="fxrow">${modes}</div><div class="fxrow"><button class="msc on" data-m="tpick">${a?`<span class="tthumb sm">${propThumb(a,26)}</span>Placing · change`:`${I.plus}Pick a prop`}</button>${a?`<button class="msc" data-m="tunarm">Stop placing</button>`:""}${(terrOf(map()||{}).p||[]).length?`<button class="msc" data-m="tpclear">${M.tArmClear?"Sure? Remove all props":"Clear props"}</button>`:""}</div><div class="fxrow tlays"><span class="tlh">Layers</span>${LAY.map(([l],i)=>{const h=(M.tLayHide||{})[i],lk=(M.tLayLock||{})[i];return `<span class="tlay${h?" off":""}"><b>${l}</b><button class="msc sm${h?"":" on"}" data-m="tlhide" data-v="${i}" aria-label="${h?"Show":"Hide"} ${l}" title="${h?"Show":"Hide"}">${h?"🙈":"👁"}</button><button class="msc sm${lk?" on":""}" data-m="tllock" data-v="${i}" aria-label="${lk?"Unlock":"Lock"} ${l}" title="${lk?"Unlock":"Lock"}">${lk?"🔒":"🔓"}</button></span>`}).join("")}</div></div>`}
  if(mode==="paint")tWarm(map(),M.tTex||"mix_lush");
  const isC=(M.tShape||"free")==="cells",noSz=(M.tShape==="box"||M.tShape==="circle")&&!M.tOutline;
  const sizes=(noSz?"":TBR.map(([n,l],i)=>`<button class="msc sm${sz===i?" on":""}" data-m="tsize" data-v="${i}">${isC?(i+1)+"×"+(i+1):l}</button>`).join(""))+(isC?"":`<button class="msc sm${M.tHard?"":" on"}" data-m="thard">${M.tHard?"Hard edge":"Soft edge"}</button>`);
@@ -874,7 +892,7 @@ async function onPaste(e){if(!root||!root.isConnected||C.state.tab!=="map")retur
 function terrPanel(m){const q=M.tsel&&(terrOf(m).p||[]).find(x=>x.id===M.tsel);if(!q)return "";const a=propDef(q.a);if(!a)return "";
  return `<div class="mph"><span class="tthumb sm">${propThumb(a,26)}</span><b>Prop</b><button class="mx" data-m="tpdesel" aria-label="Close">${I.x}</button></div>
  <div class="mrow"><span>Size</span><button class="mb" data-m="tpsz" data-v="-1">−</button><button class="mb" data-m="tpsz" data-v="1">+</button><span>Turn</span><button class="mb" data-m="tprot" data-v="-15">⟲</button><button class="mb" data-m="tprot" data-v="15">⟳</button><button class="mb" data-m="tprot" data-v="90">90°</button><button class="mb" data-m="tpflip">Flip</button></div>
- <div class="mrow"><button class="mb" data-m="tpz" data-v="1">To front</button><button class="mb" data-m="tpz" data-v="0">To back</button><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge</p>`}
+ <div class="mrow"><span>Layer</span>${LAY.map(([l],i)=>`<button class="mb${lyr(q)===i?" on":""}" data-m="tplay" data-v="${i}" title="${esc(LAY[i][1])}">${l}</button>`).join("")}</div><div class="mrow"><span>Order</span><button class="mb" data-m="tpz" data-v="1" title="To front">⤒</button><button class="mb" data-m="tpstep" data-v="1">Forward</button><button class="mb" data-m="tpstep" data-v="-1">Back</button><button class="mb" data-m="tpz" data-v="0" title="To back">⤓</button></div><div class="mrow"><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge, [ ] back/forward</p>`}
 function terrClick(k,v,m){
  if(k==="tmode"){M.tMode=v;M.tArmClear=false;if(v!=="props"){M.tsel=null}drawSub();drawPanel(m);drawTsel(m);return true}
  if(k==="tgrp"){M.tGrp=v;drawSub();return true}
@@ -896,6 +914,10 @@ function terrClick(k,v,m){
  if(k==="tprot"){tEditProp((t,i,q)=>{q.r=((+q.r||0)+(+v)+360)%360});return true}
  if(k==="tpflip"){tEditProp((t,i,q)=>{q.f=q.f?0:1});return true}
  if(k==="tpz"){tEditProp((t,i,q)=>{t.splice(i,1);if(v==="1")t.push(q);else t.unshift(q)});return true}
+ if(k==="tplay"){tEditProp((t,i,q)=>{const l=+v;if(l===1)delete q.l;else q.l=l;t.splice(i,1);t.push(q)});return true}
+ if(k==="tpstep"){tEditProp((t,i,q)=>tStep(t,i,q,+v));return true}
+ if(k==="tlhide"){M.tLayHide=M.tLayHide||{};M.tLayHide[v]=!M.tLayHide[v];if(M.tLayHide[v]&&M.tsel){const q=(terrOf(m).p||[]).find(x=>x.id===M.tsel);if(q&&lyr(q)===+v)M.tsel=null}drawSub();drawTerr(m);drawPanel(m);return true}
+ if(k==="tllock"){M.tLayLock=M.tLayLock||{};M.tLayLock[v]=!M.tLayLock[v];if(M.tLayLock[v]&&M.tsel){const q=(terrOf(m).p||[]).find(x=>x.id===M.tsel);if(q&&lyr(q)===+v){M.tsel=null;drawTsel(m)}}drawSub();drawPanel(m);return true}
  if(k==="tpdup"){const nid=uid();tEditProp((t,i,q)=>{t.push(Object.assign({},q,{id:nid,x:q.x+CELL/2,y:q.y+CELL/2}))});M.tsel=nid;return true}
  if(k==="tpdel"){tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;return true}
  return false}

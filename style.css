@@ -1052,3 +1052,11 @@ main.calm .pop,main.calm .tcard,main.calm .seg button.on,main.calm .tiles button
 .mpanel.fresh{animation:popIn .25s}
 .mini-in{animation:none}
 nav.tabs button[aria-selected="true"]::after{animation:none}
+.mpropshi{z-index:2}
+.fxrow.tlays{gap:8px;flex-wrap:wrap;align-items:center}
+.fxrow.tlays .tlh{font-size:12px;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
+.tlay{display:inline-flex;align-items:center;gap:3px;padding:2px 4px 2px 9px;border:1px solid rgba(233,196,106,.35);border-radius:99px;font-size:13px}
+.tlay.off b{opacity:.45;text-decoration:line-through}
+.tlay .msc.sm{padding:2px 7px;min-width:0}
+.fxrow.tlays,.fxrow.tlays .tlh,.tlay b{color:#f3e7cc}
+.tlay{background:rgba(20,15,10,.55)}
