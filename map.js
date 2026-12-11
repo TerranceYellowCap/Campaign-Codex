@@ -3882,7 +3882,50 @@
  function terrOf(m) {
   return m.terr || {};
  }
+ const CV_IDS = [ "mTerr", "mProps", "mPropsHi" ], CV_BUDGET = 26e6;
+ function cvSwap(m) {
+  const cur = CV_IDS.map(id => root.querySelector("#" + id));
+  if (!cur[0]) return;
+  TR.cv = TR.cv || new Map;
+  if (TR.cvMap) TR.cv.set(TR.cvMap, {
+   els: cur,
+   st: {
+    n: TR.n,
+    key: TR.key,
+    key2: TR.key2,
+    lastS: TR.lastS,
+    base: TR.base,
+    map: TR.map
+   }
+  });
+  const hit = TR.cv.get(m.id);
+  TR.cv.delete(m.id);
+  if (TR.slice) cancelAnimationFrame(TR.slice), TR.slice = 0;
+  if (TR.pslice) cancelAnimationFrame(TR.pslice), TR.pslice = 0;
+  const next = hit ? hit.els : cur.map(el => {
+   const n = el.cloneNode(false);
+   delete n.dataset.size;
+   n.width = n.height = 0;
+   return n;
+  });
+  cur.forEach((el, i) => el.replaceWith(next[i]));
+  if (hit) Object.assign(TR, hit.st); else TR.n = -1;
+  TR.cvMap = m.id;
+  let tot = 0;
+  const keys = [ ...TR.cv.keys() ].reverse();
+  keys.forEach((id, i) => {
+   const e = TR.cv.get(id), px = e.els.reduce((s, x) => s + x.width * x.height, 0);
+   tot += px;
+   if (tot > CV_BUDGET || i >= 3) {
+    e.els.forEach(x => {
+     x.width = x.height = 0;
+    });
+    TR.cv.delete(id);
+   }
+  });
+ }
  function drawTerr(m) {
+  if (TR.cvMap !== m.id) cvSwap(m);
   const c = root.querySelector("#mTerr"), pc = root.querySelector("#mProps"), lc = root.querySelector("#mTerrLive");
   if (!c) return;
   const on = M.layers.terr !== false;
