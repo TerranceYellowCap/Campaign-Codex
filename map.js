@@ -135,6 +135,7 @@ function maps(){return C.all("map").filter(m=>(m.campaignIds||[]).includes(camp(
 function map(){const ms=maps();let m=ms.find(x=>x.id===M.mapId);if(!m){m=ms.find(x=>x.live)||ms[0];M.mapId=m?m.id:null}return m||null}
 function anims(){return C.all("anim").filter(a=>(a.campaignIds||[]).includes(camp()))}
 function animByKey(k){if(PRESETS[k])return PRESETS[k];const a=C.byId(k);return a&&a.kind==="anim"?a:null}
+function setTokArt(t,aid){const c=charOf(t);M.lib=[{id:aid,contentType:"image/*"}].concat((M.lib||[]).filter(x=>x.id!==aid));if(c){const o=JSON.parse(JSON.stringify(c));o.portrait=aid;C.quick(o);setTimeout(draw,30)}else edit(mm=>{const q=(mm.tokens||[]).find(z=>z.id===t.id);if(q){q.img=aid;q.glyph=null}},true);toast("Token art set")}
 function charOf(t){return t&&t.charId?C.byId(t.charId):null}
 function ownTok(t){const c=charOf(t);return !!(c&&C.state.me&&c.createdBy===C.state.me)}
 function canDrag(t){return dm()||ownTok(t)}
@@ -364,9 +365,9 @@ function drawToks(m){
   d.className=`tok${ownTok(t)?" own":""}${t.hidden?" hid":""}${M.sel&&M.sel.type==="tok"&&M.sel.id===t.id?" sel":""}${M.pick&&M.pick.a===t.id?" picked":""}${max&&hp<=0?" down":""}${ce&&iniMatch(ce,t)?" turn":""}`;
   d.style.left=t.x*CELL+"px";d.style.top=t.y*CELL+"px";d.style.width=d.style.height=n*CELL+"px";d.style.setProperty("--tc",col);
   const r=n*CELL/2-6,circ=2*Math.PI*r,frac=max?Math.max(0,Math.min(1,hp/max)):0;const hc=frac>.5?"#4fc16b":frac>.25?"#e0a21f":"#e0443a";
-  const face=t.img?`<img src="/_blob/${encodeURIComponent(t.img)}" alt="" draggable="false">`:t.glyph&&TY[t.glyph]?tyIcon(t.glyph,"tglyph"):`<b style="font-size:${Math.round(22*n)}px">${esc((name||"?").trim().charAt(0).toUpperCase())}</b>`;
-  const cds=condsOf(t);const ci=cds.map(k=>(CONDS().find(x=>x[0]===k)||[,,""])[2]).filter(Boolean);const key=[face,name,hp,max,showHp,n,t.hidden,M.layers.names,ci.join("")].join("|");
-  if(d.dataset.k!==key){d.dataset.k=key;d.innerHTML=`<div class="disc">${face}</div>${showHp?`<svg class="hpr" viewBox="0 0 ${n*CELL} ${n*CELL}"><circle cx="${n*CELL/2}" cy="${n*CELL/2}" r="${r}" stroke="rgba(0,0,0,.35)" stroke-width="5" fill="none"/><circle cx="${n*CELL/2}" cy="${n*CELL/2}" r="${r}" stroke="${hc}" stroke-width="5" fill="none" stroke-dasharray="${circ*frac} ${circ}" transform="rotate(-90 ${n*CELL/2} ${n*CELL/2})" stroke-linecap="round"/></svg>`:""}${M.layers.names?`<span class="tname">${esc(name||"")}</span>`:""}${t.hidden&&dm()?`<span class="hidb">${I.eyeoff}</span>`:""}${ci.length?`<span class="tconds">${ci.slice(0,3).join("")}${ci.length>3?`<i>+${ci.length-3}</i>`:""}</span>`:""}`}}
+  const timg=t.img||(c&&c.portrait)||null;const face=timg?`<img src="/_blob/${encodeURIComponent(timg)}" alt="" draggable="false">`:t.glyph&&TY[t.glyph]?tyIcon(t.glyph,"tglyph"):`<b style="font-size:${Math.round(22*n)}px">${esc((name||"?").trim().charAt(0).toUpperCase())}</b>`;
+  const cds=condsOf(t);d.className+=cds.map(k=>" c-"+k).join("");const key=[face,name,hp,max,showHp,n,t.hidden,M.layers.names,cds.join(",")].join("|");
+  if(d.dataset.k!==key){d.dataset.k=key;d.innerHTML=`<div class="disc">${face}</div>${showHp?`<svg class="hpr" viewBox="0 0 ${n*CELL} ${n*CELL}"><circle cx="${n*CELL/2}" cy="${n*CELL/2}" r="${r}" stroke="rgba(0,0,0,.35)" stroke-width="5" fill="none"/><circle cx="${n*CELL/2}" cy="${n*CELL/2}" r="${r}" stroke="${hc}" stroke-width="5" fill="none" stroke-dasharray="${circ*frac} ${circ}" transform="rotate(-90 ${n*CELL/2} ${n*CELL/2})" stroke-linecap="round"/></svg>`:""}${M.layers.names?`<span class="tname">${esc(name||"")}</span>`:""}${t.hidden&&dm()?`<span class="hidb">${I.eyeoff}</span>`:""}${condFx(cds)}`;d.title=cds.length?cds.map(k=>(CONDS().find(x=>x[0]===k)||[,k])[1]).join(", "):""}}
  box.querySelectorAll(".tok").forEach(d=>{if(!seen.has(d.dataset.id))d.remove()});
 }
 function drawOv(m){
@@ -401,13 +402,13 @@ function drawSub(){
  const hint=root.querySelector("#mHint");const H={terrain:(M.tMode||"paint")==="props"?(M.tArm?"Tap to place · tap a prop to edit it":"Pick a prop, or tap one to edit it"):({line:"Drag to draw a straight line",cells:"Tap or drag over squares",box:"Drag to make a box",circle:"Drag to make a circle"}[M.tShape]||(M.tMode==="erase"?"Erase with one finger · two fingers to move":"Paint with one finger · two fingers to move")),paint:M.paintMode==="fill"?"Tap an area to fill it":M.paintMode==="draw"?"Draw with one finger · two fingers to move":"Paint with one finger · two fingers to move",ruler:"Drag to measure",aoe:M.aoeShape==="cells"?"Tap or drag over squares":"Drag from the centre or start point",place:"Tap a square to place it",gold:"Tap a token to give gold",fx:M.pick?"Now tap the target":"Tap where it starts (or a token)",attack:M.pick?"Now tap the target":"Tap the attacker",fog:map()&&map().fog&&map().fog.on?(M.fogMode==="reveal"?"Drag to reveal · two fingers to move":"Drag to hide · two fingers to move"):""};
  const t=H[M.tool];hint.hidden=!t;hint.textContent=t||"";
 }
-function hpRow(id,label){return `<div class="mrow"><span>${label}</span><button class="mb" data-m="hp" data-id="${esc(id)}" data-d="-5">−5</button><button class="mb" data-m="hp" data-id="${esc(id)}" data-d="-1">−1</button><button class="mb" data-m="hp" data-id="${esc(id)}" data-d="1">+1</button><button class="mb" data-m="hp" data-id="${esc(id)}" data-d="5">+5</button></div>`}
+function hpRow(id,label){const e=x=>esc(x);return `<div class="mrow"><span>${label}</span><button class="mb" data-m="hp" data-id="${e(id)}" data-d="-5">−5</button><button class="mb" data-m="hp" data-id="${e(id)}" data-d="-1">−1</button><button class="mb" data-m="hp" data-id="${e(id)}" data-d="1">+1</button><button class="mb" data-m="hp" data-id="${e(id)}" data-d="5">+5</button></div><div class="mrow hpc"><input id="mHpN" class="hpn" type="number" inputmode="numeric" min="1" max="999" placeholder="Amount" aria-label="HP amount"><button class="mb danger" data-m="hp" data-id="${e(id)}" data-c="-1">Damage</button><button class="mb ok" data-m="hp" data-id="${e(id)}" data-c="1">Heal</button></div>`}
 function drawPanel(m){
  const el=root.querySelector("#mPanel");let h="";const s=M.sel;const D=dm()&&C.state.canWrite;
  if(M.tool==="terrain"&&D){h=terrPanel(m);el.innerHTML=h;el.hidden=!h;return}
  if(s&&s.type==="tok"){const t=(m.tokens||[]).find(x=>x.id===s.id);if(t){const c=charOf(t);const name=c?c.title:t.name;const hp=c?c.hp:t.hp,max=c?c.maxHp:t.maxHp;
   h=`<div class="mph"><b>${esc(name)}</b>${max&&(c||dm())?`<span class="chip">${esc(hp||0)}/${esc(max)} HP</span>`:""}${(c?c.ac:t.ac)?`<span class="chip">AC ${esc(c?c.ac:t.ac)}</span>`:""}${t.cr!=null&&dm()?`<span class="chip">CR ${esc(t.cr)}</span>`:""}${c&&c.gold?`<span class="chip">${esc(c.gold)} gp</span>`:""}<button class="mx" data-m="desel" aria-label="Close">${I.x}</button></div>`;
-  if(D||ownTok(t)){if(max)h+=hpRow(t.id,"HP");const cds=condsOf(t);h+=`<div class="mrow"><button class="mb${M.condOpen?" on":""}" data-m="condopen">Conditions${cds.length?` · ${cds.map(k=>(CONDS().find(x=>x[0]===k)||[,,""])[2]).join("")}`:""}</button>${C.state.canWrite?`<button class="mb" data-m="tini" data-id="${esc(t.id)}">${I.dice} Initiative</button>`:""}</div>`;if(M.condOpen)h+=`<div class="mconds">${CONDS().map(([k,l,e])=>`<button class="mcond${cds.includes(k)?" on":""}" data-m="tcond" data-id="${esc(t.id)}" data-v="${k}"><span>${e}</span>${l}</button>`).join("")}</div>`}
+  if(D||ownTok(t)){if(max)h+=hpRow(t.id,"HP");const cds=condsOf(t);h+=`<div class="mrow"><button class="mb${M.condOpen?" on":""}" data-m="condopen">Conditions${cds.length?` · ${cds.map(k=>(CONDS().find(x=>x[0]===k)||[,,""])[2]).join("")}`:""}</button>${C.state.canWrite?`<button class="mb" data-m="tini" data-id="${esc(t.id)}">${I.dice} Initiative</button>`:""}${M.assets&&(c?C.canEditItem&&C.canEditItem(c):D)?`<button class="mb" data-m="tart" data-id="${esc(t.id)}">🖼 Token art</button>`:""}</div>`;if(M.condOpen)h+=`<div class="mconds">${CONDS().map(([k,l,e])=>`<button class="mcond${cds.includes(k)?" on":""}" data-m="tcond" data-id="${esc(t.id)}" data-v="${k}"><span>${e}</span>${l}</button>`).join("")}</div>`}
   if(D)h+=`<div class="mrow"><span>Size</span>${[[1,"Medium"],[2,"Large"],[3,"Huge"],[4,"Gargantuan"]].map(([n,l])=>`<button class="mb${(t.size||1)===n?" on":""}" data-m="tsize" data-id="${esc(t.id)}" data-v="${n}">${l}</button>`).join("")}</div>
   <div class="mrow"><button class="mb" data-m="thide" data-id="${esc(t.id)}">${t.hidden?I.eye+" Show to players":I.eyeoff+" Hide from players"}</button><button class="mb" data-m="tattack" data-id="${esc(t.id)}">${I.attack} Attack</button><button class="mb" data-m="tgold" data-id="${esc(t.id)}">${I.gold} Gold</button><button class="mb danger" data-m="tdel" data-id="${esc(t.id)}">Remove</button></div>`;
   else if(ownTok(t)&&C.state.canWrite)h+=`<div class="mrow"><button class="mb" data-m="tattack" data-id="${esc(t.id)}">${I.attack} Attack</button></div>`}}
@@ -425,7 +426,7 @@ function drawPanel(m){
   <div class="mrow"><span>Damage</span><input class="mi" id="mDmgX" value="${esc(a.dmg||"1d6")}" aria-label="Damage dice" style="width:84px"><button class="mb" data-m="rolldmg">${I.dice} Roll${hr&&hr.nat===20?" crit":""}</button><input class="mi sm" type="number" inputmode="numeric" id="mDmg" placeholder="0" value="${esc(a.dmgVal||"")}"></div>
   <div class="mrow"><button class="mb on" data-m="hit">Hit</button><button class="mb" data-m="miss">Miss</button></div>${dm()?"":`<p class="mnote">Your DM applies the damage.</p>`}`}}
  if(s&&s.type==="gold"){const B=(m.tokens||[]).find(x=>x.id===s.t);if(B){h=`<div class="mph"><b>Give gold to ${esc(charOf(B)?charOf(B).title:B.name)}</b><button class="mx" data-m="desel" aria-label="Close">${I.x}</button></div><div class="mrow">${[5,10,25,50,100].map(n=>`<button class="mb" data-m="givegold" data-v="${n}">${n}</button>`).join("")}<input class="mi sm" type="number" inputmode="numeric" id="mGold" placeholder="Other"><button class="mb on" data-m="givegold">Give</button></div>`}}
- el.innerHTML=h;el.hidden=!h;
+ const oi=el.querySelector("#mHpN"),ov=oi?oi.value:"",of=oi&&document.activeElement===oi;el.innerHTML=h;el.hidden=!h;const ni=el.querySelector("#mHpN");if(ni&&ov){ni.value=ov}if(ni&&of)ni.focus();
 }
 function drawPend(m){
  const el=root.querySelector("#mPend");const ps=pendings();const ft=+m.ft||5;
@@ -437,7 +438,7 @@ function drawPend(m){
 /* ---------- pointer ---------- */
 const ptrs=new Map();let G=null;
 function down(e){
- if(e.target.closest(".mzoom,.mpend,.mempty,.mhint"))return;
+ if(e.target.closest(".mzoom,.mpend,.mempty,.mhint,#mIni"))return;
  try{stage.setPointerCapture(e.pointerId)}catch(_){}
  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const m=map();if(!m)return;
@@ -518,15 +519,17 @@ function drawFog(m){const c=root.querySelector("#mFog");const f=m.fog;if(!f||!f.
  const P=6;c.width=(m.cols+P*2)*FR;c.height=(m.rows+P*2)*FR;c.style.width=(m.cols+P*2)*CELL+"px";c.style.height=(m.rows+P*2)*CELL+"px";c.style.left=-P*CELL+"px";c.style.top=-P*CELL+"px";
  const x=c.getContext("2d");x.fillStyle="#0c0a10";x.fillRect(0,0,c.width,c.height);for(const k in r){const [a,b]=k.split(",").map(Number);x.clearRect((a+P)*FR,(b+P)*FR,FR,FR)}}
 function fogAt(m,w){const c=cellOf(w);let ch=false;for(const [x,y] of brushCells(c,M.fogBrush)){if(x<0||y<0||x>=m.cols||y>=m.rows)continue;const k=x+","+y;if(M.fogMode==="reveal"){if(!M.fogDraft[k]){M.fogDraft[k]=1;ch=true}}else if(M.fogDraft[k]){delete M.fogDraft[k];ch=true}}if(ch)drawFog(m)}
+const FXN={charmed:6,burning:7,poisoned:5,stunned:3,unconscious:3,blessed:6,exhaustion:3,hasted:3,paralyzed:3,frightened:0,petrified:0,hidden:3,deafened:2,concentrating:0,restrained:0,grappled:0,blinded:0,invisible:0,incapacitated:0,prone:0};
+function condFx(cds){let h="";for(const k of cds){const n=FXN[k];if(n==null)continue;h+=`<div class="cfx fx-${k}">${"<i></i>".repeat(n)}</div>`}return h}
 function CONDS(){return (window.CodexSheet&&window.CodexSheet.CONDS)||[["prone","Prone","🛌"],["poisoned","Poisoned","🤢"],["stunned","Stunned","💫"]]}
 function condsOf(t){const c=charOf(t);return ((c?c.conditions:t.conditions)||[]).filter(k=>typeof k==="string")}
 function iniDoc(){return C.byId("ini-"+camp())}
 function curIni(){const d=iniDoc();if(!d)return null;const es=(d.entries||[]).slice().sort((a,b)=>(+b.init||0)-(+a.init||0));return es.length?es[Math.min(es.length-1,Math.max(0,d.turn||0))]:null}
 function iniMatch(e,t){if(!e||!t)return false;if(e.tokId)return e.tokId===t.id;if(e.charId)return e.charId===t.charId;const c=charOf(t);return !!e.name&&e.name===(c?c.title:t.name)}
 function drawIni(m){const el=root.querySelector("#mIni");const d=iniDoc();const es=d?(d.entries||[]):[];const D=dm()&&C.state.canWrite;
- if(!es.length){el.hidden=!(D&&(m.tokens||[]).length);el.innerHTML=`<button class="minib" data-m="iniadd">${I.dice} Roll initiative</button>`;return}
+ const setH=h=>{if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}};if(!es.length){el.hidden=!(D&&(m.tokens||[]).length);setH(`<button class="minib" data-m="iniadd">${I.dice} Roll initiative</button>`);return}
  const ce=curIni();const vis=!ce||!ce.mon||dm()||(m.tokens||[]).some(t=>iniMatch(ce,t)&&visible(t)&&!fogHides(m,t.x,t.y,t.size||1));
- el.hidden=false;el.innerHTML=`<div class="mini-in"><small>ROUND ${esc(d.round||1)}</small><button class="mini-n" data-m="inifocus"><b>${esc(vis?(ce&&ce.name)||"?":"Someone")}</b>'s turn</button>${C.state.canWrite?`<button class="minib sm" data-m="iniprev" aria-label="Previous turn">◀</button><button class="minib" data-m="ininext">Next ▶</button>`:""}${D?`<button class="minib sm" data-m="iniadd" aria-label="Add map tokens to initiative">+</button>`:""}</div>`}
+ el.hidden=false;setH(`<div class="mini-in"><small>ROUND ${esc(d.round||1)}</small><button class="mini-n" data-m="inifocus"><b>${esc(vis?(ce&&ce.name)||"?":"Someone")}</b>'s turn</button>${C.state.canWrite?`<button class="minib sm" data-m="iniprev" aria-label="Previous turn">◀</button><button class="minib" data-m="ininext">Next ▶</button>`:""}${D?`<button class="minib sm" data-m="iniadd" aria-label="Add map tokens to initiative">+</button><button class="minib sm iniend" data-m="iniend" aria-label="End combat">${M.iniArm&&Date.now()-M.iniArm<3000?"Sure?":"End"}</button>`:""}</div>`)}
 async function addIni(toks){const id="ini-"+camp();const cur=C.byId(id);const n=cur?JSON.parse(JSON.stringify(cur)):{id,kind:"initiative",title:"Initiative",campaignIds:[camp()],round:1,turn:0,entries:[]};n.entries=n.entries||[];let added=0;const rolls=[];
  for(const t of toks){if(n.entries.some(e=>iniMatch(e,t)))continue;const c=charOf(t);const dex=c?parseInt(C.mod((c.stats||{}).dex),10)||0:(+t.init||0);const r=1+Math.floor(Math.random()*20);const name=c?c.title:t.name||"Monster";
   n.entries.push(c?{id:C.uid(),name,init:r+dex,hp:+c.hp||0,maxHp:+c.maxHp||0,charId:c.id}:{id:C.uid(),name,init:r+dex,hp:+t.hp||0,maxHp:+t.maxHp||0,mon:true,tokId:t.id});rolls.push(name+" "+(r+dex));added++}
@@ -578,7 +581,7 @@ async function click(e){
  if(k==="showhid"){M.showHidden=!M.showHidden;draw();return}
  if(k==="desel"){M.sel=null;draw();return}
  if(!m)return;
- if(k==="hp"){const t=tokById(id);if(!t)return;const d=+b.dataset.d;const c=charOf(t);
+ if(k==="hp"){const t=tokById(id);if(!t)return;let d=+b.dataset.d;if(b.dataset.c){const inp=root.querySelector("#mHpN");const n=Math.abs(parseInt(inp&&inp.value,10)||0);if(!n){toast("Type an amount first");inp&&inp.focus();return}d=n*(+b.dataset.c);inp.value=""}const c=charOf(t);
   if(c){const o=JSON.parse(JSON.stringify(c));const before=+o.hp||0;o.hp=Math.max(0,Math.min(+o.maxHp||1,before+d));if(o.hp===before)return;await real();await C.putItem(o)}
   else{edit(mm=>{const q=(mm.tokens||[]).find(z=>z.id===id);if(q)q.hp=Math.max(0,Math.min(+q.maxHp||0,(+q.hp||0)+d))})}
   const ctr=tokCenter(t);if(d<0){hitFlash(t);floatText({x:ctr.x,y:ctr.y-20},String(d),"dmg");try{M.room&&M.room.emit("fx",{map:M.mapId,type:"attack",a:t.id,t:t.id,hit:true,dmg:-d})}catch(_){}}else send({type:"heal",t:t.id,amt:d});
@@ -590,7 +593,9 @@ async function click(e){
  if(k==="fogparty"){edit(mm=>{mm.fog=Object.assign({on:true},mm.fog||{});const r=Object.assign({},mm.fog.rev||{});for(const t of mm.tokens||[]){if(!t.charId)continue;const n=t.size||1;for(let dy=-4;dy<n+4;dy++)for(let dx=-4;dx<n+4;dx++){const x=t.x+dx,y=t.y+dy;if(x<0||y<0||x>=mm.cols||y>=mm.rows)continue;if(Math.hypot(dx-(n-1)/2,dy-(n-1)/2)<=4.6)r[x+","+y]=1}}mm.fog.rev=r},true);return}
  if(k==="condopen"){M.condOpen=!M.condOpen;draw();return}
  if(k==="tcond"){const t=tokById(id);if(!t)return;const c=charOf(t);if(c){const o=JSON.parse(JSON.stringify(c));const l=o.conditions||[];o.conditions=l.includes(v)?l.filter(x=>x!==v):l.concat(v);C.quick(o);setTimeout(draw,20)}else edit(mm=>{const q=(mm.tokens||[]).find(z=>z.id===id);if(q){const l=q.conditions||[];q.conditions=l.includes(v)?l.filter(x=>x!==v):l.concat(v)}},true);return}
+ if(k==="tart"){const t=tokById(id);if(!t)return;pickImage(aid=>setTokArt(t,aid));return}
  if(k==="tini"){addIni([tokById(id)].filter(Boolean));return}
+ if(k==="iniend"){const d=iniDoc();if(!d)return;if(!M.iniArm||Date.now()-M.iniArm>3000){M.iniArm=Date.now();draw();setTimeout(()=>{if(M.iniArm&&Date.now()-M.iniArm>=2900){M.iniArm=0;draw()}},3000);return}M.iniArm=0;const n=JSON.parse(JSON.stringify(d));n.entries=[];n.round=1;n.turn=0;C.quick(n);toast("Combat over");setTimeout(draw,30);return}
  if(k==="iniadd"){addIni((m.tokens||[]).filter(t=>!t.hidden));return}
  if(k==="ininext"||k==="iniprev"){const d=C.byId("ini-"+camp());if(!d)return;const n=JSON.parse(JSON.stringify(d));const es=(n.entries||[]).length;if(!es)return;if(k==="ininext"){n.turn=(n.turn||0)+1;if(n.turn>=es){n.turn=0;n.round=(n.round||1)+1;toast("Round "+n.round)}}else{n.turn=(n.turn||0)-1;if(n.turn<0){if((n.round||1)>1){n.round--;n.turn=es-1}else n.turn=0}}n.updated=Date.now();await C.putItem(n);draw();const ce=curIni();const t=ce&&(m.tokens||[]).find(x=>iniMatch(ce,x));if(t&&visible(t))centerOn(t);return}
  if(k==="inifocus"){const ce=curIni();const t=ce&&(m.tokens||[]).find(x=>iniMatch(ce,x));if(t)centerOn(t);else toast("Their token isn't on this map");return}
@@ -627,7 +632,7 @@ function input(e){const t=e.target,k=t.dataset.m,id=t.dataset.id;if(t.id==="mAtk
 function change(e){const t=e.target,k=t.dataset.m,id=t.dataset.id;if(k==="eanim"){edit(mm=>{const q=(mm.elements||[]).find(z=>z.id===id);if(q)q.anim=t.value},true)}}
 
 /* ---------- uploads ---------- */
-function loadLib(){if(!M.assets||M.libLoading||M.lib)return;M.libLoading=1;Promise.resolve(M.assets.list()).then(r=>{M.lib=((r&&r.assets)||[]).filter(a=>/^image\//.test(a.contentType||"")).slice(0,30);M.libLoading=0;renderDrawer()}).catch(()=>{M.libLoading=0;M.lib=[]})}
+function loadLib(){if(!M.assets||M.libLoading||M.lib)return;M.libLoading=1;Promise.resolve(M.assets.list()).then(r=>{M.lib=((r&&r.assets)||[]).filter(a=>/^image\//.test(a.contentType||"")).slice(0,80);M.libLoading=0;renderDrawer()}).catch(()=>{M.libLoading=0;M.lib=[]})}
 function pickImage(cb){if(!M.assets){toast("Image uploads aren't available here");return}const f=root.querySelector("#mFile");f.value="";f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;if(!/^image\//.test(file.type)){toast("That's not an image");return}toast("Uploading…");try{const r=await M.assets.upload(file);cb(r.id)}catch(err){toast("Upload failed")}};f.click()}
 
 /* ---------- sheets ---------- */
@@ -639,10 +644,11 @@ const TD=()=>window.CodexTerrainData||{tex:[],props:[],atlases:[]};
 const TBR=[[.5,"S"],[1,"M"],[2,"L"],[3.5,"XL"]];
 const TR={n:-1,key:"",base:"",imgs:{},atl:{},liveBox:null,tmp:null};
 function texDef(id){return TD().tex.find(t=>t.id===id)}
-function propDef(id){return TD().props.find(p=>p.id===id)}
+function propDef(id){if(typeof id==="string"&&id.startsWith("u|")){const p=id.split("|"),w=+p[1]||64,h=+p[2]||64;return{id,c:"Uploads",a:id,x:0,y:0,w,h,ppc:Math.max(w,h),up:p.slice(3).join("|")}}if(!TR.pmap||TR.pmapN!==TD().props.length){TR.pmap=new Map(TD().props.map(p=>[p.id,p]));TR.pmapN=TD().props.length}return TR.pmap.get(id)}
+function atlSrc(i){return typeof i==="string"?"/_blob/"+encodeURIComponent(i.split("|").slice(3).join("|")):(TD().atlases[i]||{}).f}
 function imgReady(im){return im&&im.complete&&im.naturalWidth>0}
 function texLoad(id){if(TR.imgs[id])return;const im=new Image();im.onload=()=>{const m=map();if(m)drawTerr(m)};im.src="tex/"+id+".webp";TR.imgs[id]=im}
-function atlLoad(i){if(TR.atl[i])return;const a=TD().atlases[i];if(!a)return;const im=new Image();im.onload=()=>{const m=map();if(m)drawTerr(m)};im.src=a.f;TR.atl[i]=im}
+function atlLoad(i){if(TR.atl[i])return;const f=atlSrc(i);if(!f)return;const im=new Image();im.onload=()=>{const m=map();if(m)drawTerr(m)};im.onerror=()=>{TR.atlBad=TR.atlBad||{};TR.atlBad[i]=1;const m=map();if(m)drawTerr(m)};im.src=f;TR.atl[i]=im}
 function texSc(id,k){const t=texDef(id);return t?CELL/t.ppc*k:k}
 function texPat(g,id,k){const im=TR.imgs[id];if(!imgReady(im))return null;const p=g.createPattern(im,"repeat");p._sc=texSc(id,k);return p}
 const TNOROT=new Set(["planks","herring","parquet","stonetile","plankpath","worncarpet","redcarpet","bluecarpet","tancarpet"]);
@@ -706,13 +712,28 @@ function drawTerr(m){
 }
 function propsOf(m){return M.tDraftP||terrOf(m).p||[]}
 function pSize(a,q){const s=(+q.s||1)*CELL/a.ppc;return{w:a.w*s,h:a.h*s}}
+function propSpr(a,W,H,k){const key=a.id+"|"+W+"x"+H;TR.psh=TR.psh||new Map();let c=TR.psh.get(key);if(c){TR.psh.delete(key);TR.psh.set(key,c);return c}
+ const pad=Math.ceil(10*k)+2;const sh=document.createElement("canvas");sh.width=W+pad*2;sh.height=H+pad*2;const g=sh.getContext("2d");
+ g.shadowColor="rgba(0,0,0,.4)";g.shadowBlur=6*k;g.shadowOffsetX=20000;g.drawImage(TR.atl[a.a],a.x,a.y,a.w,a.h,pad-20000,pad,W,H);
+ const sp=document.createElement("canvas");sp.width=W;sp.height=H;const g2=sp.getContext("2d");g2.imageSmoothingQuality="high";g2.drawImage(TR.atl[a.a],a.x,a.y,a.w,a.h,0,0,W,H);
+ c={sh,sp,pad,off:Math.round(3*k)};TR.psh.set(key,c);if(TR.psh.size>260){TR.psh.delete(TR.psh.keys().next().value)}return c}
+function drawProp(g,q,k){const a=propDef(q.a);if(!a||!imgReady(TR.atl[a.a]))return;const{w,h}=pSize(a,q);const W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k));const c=propSpr(a,W,H,k);const r=(+q.r||0)*Math.PI/180,x=q.x*k,y=q.y*k;
+ if(!r&&!q.f){g.setTransform(1,0,0,1,0,0);g.drawImage(c.sh,Math.round(x-W/2-c.pad),Math.round(y-H/2-c.pad+c.off));g.drawImage(c.sp,Math.round(x-W/2),Math.round(y-H/2));return}
+ const co=Math.cos(r),si=Math.sin(r),fx=q.f?-1:1;
+ g.setTransform(co*fx,si*fx,-si,co,x,y+c.off);g.drawImage(c.sh,-W/2-c.pad,-H/2-c.pad);
+ g.setTransform(co*fx,si*fx,-si,co,x,y);g.drawImage(c.sp,-W/2,-H/2);g.setTransform(1,0,0,1,0,0)}
 function drawProps(m,pc,k){
- const P=propsOf(m);const need=[...new Set(P.map(q=>{const a=propDef(q.a);return a?a.a:-1}).filter(i=>i>=0))];
- const miss=need.filter(i=>!imgReady(TR.atl[i]));miss.forEach(atlLoad);if(miss.length)return;
- const sig=JSON.stringify(P);const rs=tSize(pc,m,k);if(!rs&&pc.dataset.sig===sig){drawTsel(m);return}pc.dataset.sig=sig;
- const g=pc.getContext("2d");g.clearRect(0,0,pc.width,pc.height);
- for(const q of P){const a=propDef(q.a);if(!a)continue;const{w,h}=pSize(a,q);g.save();g.translate(q.x*k,q.y*k);g.rotate((+q.r||0)*Math.PI/180);if(q.f)g.scale(-1,1);
-  g.shadowColor="rgba(0,0,0,.4)";g.shadowBlur=6*k;g.shadowOffsetY=3*k;g.drawImage(TR.atl[a.a],a.x,a.y,a.w,a.h,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
+ const P=propsOf(m);const need=[...new Set(P.map(q=>{const a=propDef(q.a);return a?a.a:-1}).filter(i=>i!==-1))];
+ const miss=need.filter(i=>!imgReady(TR.atl[i])&&!(TR.atlBad&&TR.atlBad[i]));miss.forEach(atlLoad);if(miss.length)return;
+ const rs=tSize(pc,m,k);const prev=pc._P;
+ if(!rs&&prev===P){drawTsel(m);return}
+ const sigOf=q=>q.id+"|"+q.a+"|"+q.x+"|"+q.y+"|"+(q.s||1)+"|"+(q.r||0)+"|"+(q.f||0);
+ const sigs=P.map(sigOf);const old=pc._sigs;pc._P=P;pc._sigs=sigs;
+ if(!rs&&old&&pc._map===m.id&&pc._k===k){
+  if(old.length===sigs.length&&old.every((x,i)=>x===sigs[i])){drawTsel(m);return}
+  if(sigs.length>old.length&&old.every((x,i)=>x===sigs[i])){const g=pc.getContext("2d");for(let i=old.length;i<P.length;i++)drawProp(g,P[i],k);g.setTransform(1,0,0,1,0,0);drawTsel(m);return}}
+ pc._map=m.id;pc._k=k;
+ const g=pc.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pc.width,pc.height);for(const q of P)drawProp(g,q,k);g.setTransform(1,0,0,1,0,0);
  drawTsel(m)}
 function drawTsel(m){let el=root.querySelector("#mTsel");const q=M.tool==="terrain"&&M.tsel&&propsOf(m).find(x=>x.id===M.tsel);if(!q){if(el)el.hidden=true;return}const a=propDef(q.a);if(!a){el.hidden=true;return}
  const{w,h}=pSize(a,q);el.hidden=false;el.style.cssText=`left:${q.x-w/2}px;top:${q.y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${+q.r||0}deg)`}
@@ -786,8 +807,8 @@ function terrUp(m,g){
 function tKeys(e){if(M.tool!=="terrain"||(M.tMode||"paint")!=="props")return false;const tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)))return false;
  const m=map();if(!m)return false;const ctl=e.ctrlKey||e.metaKey,key=(e.key||"").toLowerCase(),P=terrOf(m).p||[],cur=M.tsel&&P.find(x=>x.id===M.tsel);
  const paste=(q,at)=>{const nid=uid();const n=Object.assign({},q,{id:nid});if(at){n.x=Math.round(at.x);n.y=Math.round(at.y)}else{M.tPasteN=(M.tPasteN||0)+1;n.x=q.x+CELL/2*M.tPasteN;n.y=q.y+CELL/2*M.tPasteN}M.tsel=nid;edit(mm=>{mm.terr=Object.assign({},mm.terr||{});mm.terr.p=(mm.terr.p||[]).concat([n])},true)};
- if(ctl&&(key==="c"||key==="x")){if(!cur)return false;e.preventDefault();M.tClip=Object.assign({},cur);M.tPasteN=0;if(key==="x"){tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;toast("Cut")}else toast("Copied");return true}
- if(ctl&&key==="v"){if(!M.tClip)return false;e.preventDefault();const at=M.hoverW&&M.hoverW.x>=0&&M.hoverW.y>=0&&M.hoverW.x<=m.cols*CELL&&M.hoverW.y<=m.rows*CELL?M.hoverW:null;paste(M.tClip,at);return true}
+ if(ctl&&(key==="c"||key==="x")){if(!cur)return false;e.preventDefault();M.tClip=Object.assign({},cur);M.tPasteN=0;try{navigator.clipboard&&navigator.clipboard.writeText("codex-prop:"+JSON.stringify({a:cur.a,s:cur.s,r:cur.r,f:cur.f})).catch(()=>{})}catch(_){};if(key==="x"){tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;toast("Cut")}else toast("Copied");return true}
+ if(ctl&&key==="v"){if(!M.tClip)return false;const at=M.hoverW&&M.hoverW.x>=0&&M.hoverW.y>=0&&M.hoverW.x<=m.cols*CELL&&M.hoverW.y<=m.rows*CELL?{x:M.hoverW.x,y:M.hoverW.y}:null;const q=M.tClip;clearTimeout(M.pasteT);M.pasteT=setTimeout(()=>paste(q,at),120);return true}
  if(ctl&&key==="d"){if(!cur)return false;e.preventDefault();M.tPasteN=0;paste(cur,null);return true}
  if(!ctl&&(key==="delete"||key==="backspace")){if(!cur)return false;e.preventDefault();tEditProp((t,i)=>{t.splice(i,1)});M.tsel=null;return true}
  if(!ctl&&key.startsWith("arrow")&&cur){e.preventDefault();const d=e.shiftKey?CELL:4;const dx=key==="arrowleft"?-d:key==="arrowright"?d:0,dy=key==="arrowup"?-d:key==="arrowdown"?d:0;tEditProp((t,i,q)=>{q.x+=dx;q.y+=dy});return true}
@@ -804,20 +825,59 @@ function terrSub(){
  const shapes=[["free","Free"],["line","Line"],["cells","Squares"],["box","Box"],["circle","Circle"]].map(([k,l])=>`<button class="msc sm${shp===k?" on":""}" data-m="tshape" data-v="${k}">${l}</button>`).join("")+(shp!=="free"&&shp!=="cells"?`<span class="msep"></span><button class="msc sm${M.tSnap?" on":""}" data-m="tsnap">${M.tSnap?"Snap to grid ✓":"Snap to grid"}</button>`:"")+(shp==="box"||shp==="circle"?`<button class="msc sm" data-m="toutline">${M.tOutline?"Outline":"Filled"}</button>`:"");
  if(mode==="erase")return `<div class="fxwrap"><div class="fxrow">${modes}</div><div class="fxrow">${shapes}</div><div class="fxrow">${sizes}<span class="msep"></span><button class="msc" data-m="tundo">Undo stroke</button><button class="msc" data-m="tclear">${M.tArmClear?"Sure? Wipe all ground":"Wipe ground"}</button></div></div>`;
  const cur=M.tTex||"mix_lush";let lastG="";
- const GO=["Mixed","Grass","Earth & stone","Water","Town","Floors","Gothic"];const sw=TD().tex.map((t,i)=>[t,i]).sort((x,y)=>((GO.indexOf(x[0].g)+9)%9-(GO.indexOf(y[0].g)+9)%9)||x[1]-y[1]).map(([t])=>t).map(t=>{const sep=t.g!==lastG&&lastG?`<span class="msep"></span>`:"";lastG=t.g;return sep+`<button class="mter${cur===t.id?" on":""}" data-m="ttex" data-v="${t.id}" style="background-image:url(tex/${t.id}.webp);background-size:64px" aria-label="${esc(t.n)}"><span>${esc(t.n)}</span></button>`}).join("");
- return `<div class="fxwrap"><div class="fxrow">${modes}<span class="msep"></span>${sizes}</div><div class="fxrow">${shapes}</div><div class="fxrow">${sw}</div><div class="fxrow"><button class="msc sm" data-m="tbase">Fill whole map with ${esc((texDef(cur)||{}).n||"this")}</button>${terrOf(map()||{}).b?`<button class="msc sm" data-m="tbase0">Remove fill</button>`:""}<button class="msc sm" data-m="tundo">Undo stroke</button></div></div>`}
-function propThumb(a,box){const at=TD().atlases[a.a];const kk=Math.min(box/a.w,box/a.h);return `<i style="width:${Math.round(a.w*kk)}px;height:${Math.round(a.h*kk)}px;background:url(${at.f}) ${(-a.x*kk).toFixed(1)}px ${(-a.y*kk).toFixed(1)}px/${(at.w*kk).toFixed(1)}px ${(at.h*kk).toFixed(1)}px no-repeat"></i>`}
-function tPicker(){const cats=[...new Set(TD().props.map(p=>p.c))].sort((x,y)=>(y==="Icons")-(x==="Icons"));const cat=M.tCat&&cats.includes(M.tCat)?M.tCat:cats[0];
- const s=sheetOpen(`<div class="s-top"><span class="s-kind">PROPS</span><button class="x" data-tp="close" aria-label="Close">×</button></div>
- <div class="tcats">${cats.map(c=>`<button class="${c===cat?"on":""}" data-tp="cat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>
- <div class="tgrid">${TD().props.filter(p=>p.c===cat).map(p=>`<button class="tthumb${M.tArm===p.id?" on":""}" data-tp="pick" data-v="${p.id}" aria-label="${esc(p.n||"Prop")}" title="${esc(p.n||"")}">${propThumb(p,p.n?52:62)}${p.n?`<span class="tname">${esc(p.n)}</span>`:""}</button>`).join("")}</div>`,"tsheet");
- s.addEventListener("click",ev=>{const b=ev.target.closest("[data-tp]");if(!b)return;ev.stopPropagation();const k=b.dataset.tp;if(k==="close"){sheetClose();return}if(k==="cat"){M.tCat=b.dataset.v;tPicker();return}if(k==="pick"){M.tArm=b.dataset.v;M.tsel=null;sheetClose();drawSub();const m=map();if(m){drawPanel(m);drawTsel(m)}toast("Tap the map to place it")}})}
+ const TG=texGroups();const grp=M.tGrp&&TG.some(g=>g[0]===M.tGrp)?M.tGrp:(TG.find(g=>g[1].some(t=>t.id===cur))||TG[0])[0];
+ const gtabs=TG.map(([g,l])=>`<button class="msc sm${g===grp?" on":""}" data-m="tgrp" data-v="${esc(g)}">${esc(g)} <small>${l.length}</small></button>`).join("");
+ const sw=(TG.find(g=>g[0]===grp)||[,[]])[1].map(t=>`<button class="mter${cur===t.id?" on":""}" data-m="ttex" data-v="${t.id}" style="background-image:url(tex/${t.id}.webp);background-size:64px" aria-label="${esc(t.n)}"><span>${esc(t.n)}</span></button>`).join("");
+ return `<div class="fxwrap"><div class="fxrow">${modes}<span class="msep"></span>${sizes}</div><div class="fxrow">${shapes}</div><div class="fxrow tgrps">${gtabs}</div><div class="fxrow">${sw}</div><div class="fxrow"><button class="msc sm" data-m="tbase">Fill whole map with ${esc((texDef(cur)||{}).n||"this")}</button>${terrOf(map()||{}).b?`<button class="msc sm" data-m="tbase0">Remove fill</button>`:""}<button class="msc sm" data-m="tundo">Undo stroke</button></div></div>`}
+const TGMAP={"🌀 Mixed":["mix_lush","mix_dark","mix_wild","mix_dirt","mix_stone","mix_rubble","mix_bog"],
+"🌲 Forest":["darkgrass","leafy","moss","g5d","g5g","g5l","g6c","g6g","g5n","g5o","g6e","mossstone","g5f","g5i"],
+"🌼 Meadow":["meadow","meadowfl","wildgrass","grassfl","g5a","g5b","g5c","g5j","g5k"],
+"🟤 Dirt & paths":["dirt","mud","plankpath","g5e","g5h","g5m","g5p","g6d","g6h"],
+"🪨 Rock & ruins":["g5x","g5y","g5z","g6a","g6b","g6f","g5w"],
+"💧 Water & swamp":["water","g5q","lilies","g5r","g5v","glowwater","swamp","g5s","g5t","g5u","marsh"],
+"🏘 Town":["t6a","t6b","t6c","t6d","t6e","t6f","cobbles","stonecob","flags"],
+"🏠 Indoors":["planks","herring","parquet","stonetile","worncarpet","redcarpet","bluecarpet","tancarpet"],
+"🏰 Castle & dungeon":["gth00","gth01","gth09","gth10","gth17","gth25","gth26","gth27","gth08","gth11","gth02","gth28","gth12"],
+"✨ Temple & arcane":["gth03","gth04","gth05","gth06","gth07","gth13","gth14","gth15","gth16","gth18","gth19","gth20","gth21","gth22","gth23","gth24"]};
+function texGroups(){if(M._tg)return M._tg;const all=TD().tex,used=new Set();const out=[];for(const [g,ids] of Object.entries(TGMAP)){const l=ids.map(texDef).filter(Boolean);l.forEach(t=>used.add(t.id));if(l.length)out.push([g,l])}const rest=all.filter(t=>!used.has(t.id));if(rest.length)out.push(["Other",rest]);return M._tg=out}
+function propThumb(a,box){if(a.up){const kk=Math.min(box/a.w,box/a.h);return `<i style="width:${Math.round(a.w*kk)}px;height:${Math.round(a.h*kk)}px;background:url(${atlSrc(a.a)}) center/contain no-repeat"></i>`}const at=TD().atlases[a.a];const kk=Math.min(box/a.w,box/a.h);return `<i style="width:${Math.round(a.w*kk)}px;height:${Math.round(a.h*kk)}px;background:url(${at.f}) ${(-a.x*kk).toFixed(1)}px ${(-a.y*kk).toFixed(1)}px/${(at.w*kk).toFixed(1)}px ${(at.h*kk).toFixed(1)}px no-repeat"></i>`}
+function tPicker(){const cats=["Uploads"].concat([...new Set(TD().props.map(p=>p.c))].sort((x,y)=>(y==="Icons")-(x==="Icons")));const cat=M.tCat&&cats.includes(M.tCat)?M.tCat:"Icons";
+ const ups=cat==="Uploads"?`${M.assets?`<button class="tthumb tup" data-tp="up"><b>＋</b><span class="tlbl">Upload</span></button><button class="tthumb tup" data-tp="paste"><b>📋</b><span class="tlbl">Paste</span></button>`:`<p class="mnote">Uploads aren't available here</p>`}${(M.lib||[]).map(a=>`<button class="tthumb${M.tArm&&M.tArm.endsWith("|"+a.id)?" on":""}" data-tp="upick" data-v="${esc(a.id)}"><img src="/_blob/${encodeURIComponent(a.id)}" alt="" loading="lazy"></button>`).join("")}`:"";
+ const thumb=p=>`<button class="tthumb${M.tArm===p.id?" on":""}" data-tp="pick" data-v="${p.id}" aria-label="${esc(p.n||"Prop")}" title="${esc(p.n||"")}">${propThumb(p,p.n?52:62)}${p.n?`<span class="tlbl">${esc(p.n)}</span>`:""}</button>`;
+ const s=sheetOpen(`<div class="s-top"><span class="s-kind">PROPS</span><input class="tsearch" id="tpQ" type="search" placeholder="Search props… (tree, barrel, door)" value="${esc(M.tQ||"")}" autocomplete="off"><button class="x" data-tp="close" aria-label="Close">×</button></div>
+ <div class="tcats">${cats.map(c=>`<button class="${c===cat?"on":""}" data-tp="cat" data-v="${esc(c)}">${c==="Uploads"?"⬆ My images":esc(c)}</button>`).join("")}</div>
+ <div class="tgrid" id="tpGrid">${M.tQ?searchProps(M.tQ,thumb):cat==="Uploads"?ups:TD().props.filter(p=>p.c===cat).map(thumb).join("")}</div>${cat==="Uploads"?`<p class="mnote">Upload your own icons, buildings, whatever. You can also paste an image straight onto the map with Ctrl+V.</p>`:""}`,"tsheet");
+ const q=s.querySelector("#tpQ");q.addEventListener("input",()=>{M.tQ=q.value.trim();const g=s.querySelector("#tpGrid");if(M.tQ){g.innerHTML=searchProps(M.tQ,thumb);s.querySelector(".tcats").classList.add("dim")}else{tPicker();const n=document.querySelector("#tpQ");if(n){n.focus()}}});
+ if(M.tQ)s.querySelector(".tcats").classList.add("dim");if(!matchMedia("(pointer:coarse)").matches)setTimeout(()=>q.focus(),50);
+ const arm=id=>{M.tArm=id;M.tsel=null;sheetClose();drawSub();const m=map();if(m){drawPanel(m);drawTsel(m)}toast("Tap the map to place it")};
+ s.addEventListener("click",async ev=>{const b=ev.target.closest("[data-tp]");if(!b)return;ev.stopPropagation();const k=b.dataset.tp;if(k==="close"){sheetClose();return}if(k==="cat"){M.tCat=b.dataset.v;M.tQ="";if(b.dataset.v==="Uploads")loadLib();tPicker();return}if(k==="pick"){arm(b.dataset.v);return}
+  if(k==="upick"){const id=await upPropId(b.dataset.v);if(id)arm(id);return}
+  if(k==="up"){pickImage(async aid=>{M.lib=[{id:aid,contentType:"image/*"}].concat((M.lib||[]).filter(x=>x.id!==aid));const id=await upPropId(aid);if(id)arm(id)});return}
+  if(k==="paste"){const f=await clipImage();if(!f)return;const aid=await upFile(f);if(!aid)return;const id=await upPropId(aid);if(id)arm(id)}})}
+function searchProps(q,thumb){const ws=q.toLowerCase().split(/\s+/).filter(Boolean);const ok=p=>{const hw=((p.n||"")+" "+p.c).toLowerCase().split(/[\s-]+/);return ws.every(w=>{const w2=w.length>3&&w.endsWith("s")?w.slice(0,-1):w;return hw.some(x=>x.startsWith(w)||x.startsWith(w2))})};const r=TD().props.filter(ok);return r.length?r.slice(0,240).map(thumb).join("")+(r.length>240?`<p class="mnote">…and ${r.length-240} more, try a longer search</p>`:""):`<p class="mnote">Nothing called "${esc(q)}". Try another word.</p>`}
+function upPropId(aid){return new Promise(res=>{const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,1024/Math.max(w,h));res(`u|${Math.round(w*k)}|${Math.round(h*k)}|${aid}`)};im.onerror=()=>{toast("Couldn't load that image");res(null)};im.src="/_blob/"+encodeURIComponent(aid)})}
+async function upFile(file){if(!M.assets){toast("Image uploads aren't available here");return null}if(!file||!/^image\//.test(file.type)){toast("That's not an image");return null}toast("Uploading…");try{const r=await M.assets.upload(file);M.lib=[{id:r.id,contentType:file.type}].concat((M.lib||[]).filter(x=>x.id!==r.id));return r.id}catch(e){toast("Upload failed");return null}}
+async function clipImage(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();for(const it of items){const ty=it.types.find(x=>/^image\//.test(x));if(ty){const b=await it.getType(ty);return new File([b],"pasted."+(ty.split("/")[1]||"png"),{type:ty})}}toast("No image on your clipboard");return null}catch(e){toast("Couldn't read the clipboard. Try Upload instead");return null}}
+function pasteAt(){const m=map();const h=M.hoverW;if(m&&h&&h.x>=0&&h.y>=0&&h.x<=m.cols*CELL&&h.y<=m.rows*CELL)return{x:Math.round(h.x),y:Math.round(h.y)};const st=root.querySelector("#mStage")||root;const r=st.getBoundingClientRect();const w=typeof toWorld==="function"?toWorld(r.left+r.width/2,r.top+r.height/2):null;return w?{x:Math.round(w.x),y:Math.round(w.y)}:{x:m?m.cols*CELL/2:200,y:m?m.rows*CELL/2:200}}
+async function onPaste(e){if(!root||!root.isConnected||C.state.tab!=="map")return;const tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)))return;const m=map();if(!m)return;
+ const dt=e.clipboardData;const file=dt&&[...dt.items].filter(i=>i.kind==="file"&&/^image\//.test(i.type)).map(i=>i.getAsFile())[0];
+ const D=dm()&&C.state.canWrite;
+ if(file){e.preventDefault();clearTimeout(M.pasteT);
+  const s=M.sel&&M.sel.type==="tok"&&(m.tokens||[]).find(x=>x.id===M.sel.id);
+  if(s){const c=charOf(s);if(c?(C.canEditItem&&C.canEditItem(c)):D){const aid=await upFile(file);if(aid)setTokArt(s,aid);return}}
+  if(!D){toast("Only the DM can paste pictures onto the map");return}
+  const at=pasteAt();const aid=await upFile(file);if(!aid)return;const pid=await upPropId(aid);if(!pid)return;const nid=uid();
+  edit(mm=>{mm.terr=Object.assign({},mm.terr||{});mm.terr.p=(mm.terr.p||[]).concat([{id:nid,a:pid,x:at.x,y:at.y}])},true);
+  if(M.tool==="terrain"&&(M.tMode||"paint")==="props"){M.tsel=nid;drawPanel(m);drawTsel(m)}toast("Pasted as a prop");return}
+ const txt=dt&&dt.getData("text/plain")||"";
+ if(D&&txt.startsWith("codex-prop:")){try{const q=JSON.parse(txt.slice(11));if(q&&q.a&&propDef(q.a)){e.preventDefault();clearTimeout(M.pasteT);const at=pasteAt();const nid=uid();edit(mm=>{mm.terr=Object.assign({},mm.terr||{});mm.terr.p=(mm.terr.p||[]).concat([Object.assign({},q,{id:nid,x:at.x,y:at.y})])},true);if(M.tool==="terrain"){M.tsel=nid;drawPanel(m);drawTsel(m)}}}catch(_){}}}
 function terrPanel(m){const q=M.tsel&&(terrOf(m).p||[]).find(x=>x.id===M.tsel);if(!q)return "";const a=propDef(q.a);if(!a)return "";
  return `<div class="mph"><span class="tthumb sm">${propThumb(a,26)}</span><b>Prop</b><button class="mx" data-m="tpdesel" aria-label="Close">${I.x}</button></div>
  <div class="mrow"><span>Size</span><button class="mb" data-m="tpsz" data-v="-1">−</button><button class="mb" data-m="tpsz" data-v="1">+</button><span>Turn</span><button class="mb" data-m="tprot" data-v="-15">⟲</button><button class="mb" data-m="tprot" data-v="15">⟳</button><button class="mb" data-m="tprot" data-v="90">90°</button><button class="mb" data-m="tpflip">Flip</button></div>
  <div class="mrow"><button class="mb" data-m="tpz" data-v="1">To front</button><button class="mb" data-m="tpz" data-v="0">To back</button><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge</p>`}
 function terrClick(k,v,m){
  if(k==="tmode"){M.tMode=v;M.tArmClear=false;if(v!=="props"){M.tsel=null}drawSub();drawPanel(m);drawTsel(m);return true}
+ if(k==="tgrp"){M.tGrp=v;drawSub();return true}
  if(k==="ttex"){M.tTex=v;texLoad(v);drawSub();return true}
  if(k==="tsize"){M.tSize=+v;drawSub();return true}
  if(k==="tshape"){M.tShape=v;drawSub();return true}
@@ -1089,6 +1149,8 @@ function openBuilder(editId){
  render();
 }
 
+document.addEventListener("paste",e=>{onPaste(e)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="mHpN"&&root&&root.contains(e.target)){e.preventDefault();const b=root.querySelector('[data-m="hp"][data-c="-1"]');if(b)b.click()}});
 document.addEventListener("keydown",e=>{if(!root||!root.isConnected)return;if(tKeys(e))return;if(e.key==="Escape"){if(root.querySelector("#mSheet").innerHTML){sheetClose();return}M.sel=null;M.pick=null;M.ruler=null;draw()}});
 
 window.CodexMap={select:id=>{M.mapId=id;M.sel=null;M.pick=null;M.ruler=null;delete M.fitted[id];if(root&&root.isConnected){draw();M.fitted[id]=1;fit()}},mount,draw:()=>{if(root&&root.isConnected)draw()}};
