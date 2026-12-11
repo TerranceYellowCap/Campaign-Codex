@@ -1624,7 +1624,7 @@
   const chips = gs.map(g => {
    if (!g.isl) return g.items.map(chip).join("");
    const f = IS.isFolded(g.isl.id), act = m && g.items.some(x => x.id === m.id);
-   return `<div class="isl${f ? " fold" : ""}${act ? " act" : ""}" style="--ic:${IS.col(g.isl.color)}"><button class="islh" data-m="islfold" data-id="${esc(g.isl.id)}" aria-expanded="${!f}"><i></i>${esc(g.isl.title)}${f ? `<small>${g.items.length}</small>` : ""}</button>${(f ? g.items.filter(x => m && x.id === m.id) : g.items).map(chip).join("")}</div>`;
+   return `<div class="isl${f ? " fold" : ""}${act ? " here" : ""}" style="--ic:${IS.col(g.isl.color)}"><button class="islh" data-m="islfold" data-id="${esc(g.isl.id)}" aria-expanded="${!f}"><i></i>${esc(g.isl.title)}${f ? `<small>${g.items.length}</small>` : ""}</button>${(f ? g.items.filter(x => m && x.id === m.id) : g.items).map(chip).join("")}</div>`;
   }).join("");
   root.querySelector("#mBar").innerHTML = `<div class="mchips">${chips}${dm() && C.state.canWrite ? `<button class="mchip add" data-m="newmap">+ Map</button>${ms.length > 1 || IS && IS.list("map").length ? `<button class="mchip add isladd" data-m="islands" title="Group maps into islands">⧉ Islands</button>` : ""}` : ""}</div>${m ? `<span class="mft">${esc(m.cols)}×${esc(m.rows)} · ${esc(m.ft || 5)} ft</span>` : ""}${pend ? `<span class="mbadge">${pend} move${pend > 1 ? "s" : ""} to approve</span>` : ""}`;
  }
