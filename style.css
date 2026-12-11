@@ -610,7 +610,7 @@ main.mapmode .banner{margin:10px 12px 0}
 .msc.on{background:#f1e3c4;color:#2b2118;border-color:#f1e3c4}
 .msep{width:1px;height:22px;background:#5a4632;flex:none}
 .mcol{width:24px;height:24px;border-radius:50%;flex:none;border:2px solid transparent;background:var(--c);cursor:pointer}
-.mcol.on{border-color:#fff;transform:scale(1.15)}
+.mcol.on{border-color:#fff;transform:scale(1.15)}.mcol{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}.mpanel .mcol.on{border-color:var(--ink)}
 .msub:has(.fxwrap){display:block;padding:6px}.fxwrap{display:flex;flex-direction:column;gap:6px}.fxrow{display:flex;gap:6px;overflow-x:auto}.wxrow{align-items:center}.wxrow>span{color:#cdbb98;font-size:12px;min-width:70px;flex:none}.wxrow .msc svg{width:12px;height:12px}
 .msc.sm{font-size:11.5px;padding:3px 9px;opacity:.85}.msc.sm.on{opacity:1}.bcats{flex-wrap:wrap}.bcats button{flex:0 0 auto}
 .fxdot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
@@ -1013,3 +1013,4 @@ nav.tabs button[aria-selected="true"]::after{animation:none}
 .actrow .ln{flex:1;min-width:0;font-size:16px;margin:0}
 .actrow .actind{opacity:.6}.actrow .actn{font-size:12px;opacity:.6;min-width:16px;text-align:center}
 .actrow .minib[disabled]{opacity:.3}.actrow .actrm{color:var(--wax)}
+.mel.light .ico{width:34px;height:34px;border-radius:50%;background:rgba(255,211,107,.18);border-color:rgba(255,211,107,.8);box-shadow:0 0 14px rgba(255,200,90,.6)}.mel.light .ico svg{width:22px;height:22px}.mel.light.hid .ico{box-shadow:none}

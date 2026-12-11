@@ -30,6 +30,7 @@
   eraser: S('<path d="M7 21h12M5 15l9-9 5 5-9 9H7z"/><path d="M10 10l5 5"/>'),
   pen: S('<path d="M4 20l4-1 11-11-3-3L5 16z"/>'),
   fog: S('<path d="M4 10h13M2 14h16M6 18h12"/><path d="M8 6h10"/>'),
+  bulb: S('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="currentColor" fill-opacity=".25"/>'),
   dice: S('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/>'),
   event: S('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v4M15 5h4"/>'),
   cloud: S('<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/><path d="M9 21l1-2M13 21l1-2"/>'),
@@ -55,6 +56,11 @@
    n: "Torch",
    ic: () => S('<path d="M12 21v-8M9 13h6"/><path d="M12 12c-3-2-2-5 0-8 1 2 4 3 3 6-.4 1.3-1.6 2-3 2z" fill="currentColor" fill-opacity=".5"/>'),
    col: "#ff9a3c"
+  },
+  light: {
+   n: "Light",
+   ic: () => I.bulb,
+   col: "#ffd36b"
   },
   note: {
    n: "Note",
@@ -535,6 +541,7 @@
  function applyView() {
   if (world) world.style.transform = `translate(${M.v.x}px,${M.v.y}px) scale(${M.v.s})`;
   if (eng) eng.kick();
+  ltKick();
  }
  function zoomAt(f, cx, cy) {
   M.touched = true;
@@ -1480,7 +1487,7 @@
  function build() {
   root = document.createElement("div");
   root.className = "mapwrap";
-  root.innerHTML = `<div class="mbar" id="mBar"></div>\n <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mterr mpropshi" id="mPropsHi"></canvas><canvas class="mfog" id="mFog"></canvas></div>\n <canvas class="mwx" id="mWx"></canvas><canvas class="mfx" id="mFx"></canvas><div class="mhint" id="mHint" hidden></div><div class="mtl" id="mTL"><div class="miniw" id="mIni" hidden></div><div class="mev" id="mEv" hidden></div></div><div class="mpend" id="mPend"></div>\n <div class="mzoom"><button data-m="zin" aria-label="Zoom in">${I.plus}</button><button data-m="zout" aria-label="Zoom out">${I.minus}</button><button data-m="fit" aria-label="Fit map">${I.fit}</button></div>\n <div class="mempty" id="mEmpty" hidden></div></div>\n <div class="mdock"><div class="mpanel" id="mPanel"></div><div class="msub" id="mSub"></div></div><div class="mtools" id="mTools"></div><div class="mdrawer" id="mDrawer" hidden></div><div id="mSheet"></div>\n <input type="file" id="mFile" accept="image/*" hidden>`;
+  root.innerHTML = `<div class="mbar" id="mBar"></div>\n <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mterr mpropshi" id="mPropsHi"></canvas><canvas class="mfog" id="mFog"></canvas></div>\n <canvas class="mwx mlit" id="mLit"></canvas><canvas class="mwx" id="mWx"></canvas><canvas class="mfx" id="mFx"></canvas><div class="mhint" id="mHint" hidden></div><div class="mtl" id="mTL"><div class="miniw" id="mIni" hidden></div><div class="mev" id="mEv" hidden></div></div><div class="mpend" id="mPend"></div>\n <div class="mzoom"><button data-m="zin" aria-label="Zoom in">${I.plus}</button><button data-m="zout" aria-label="Zoom out">${I.minus}</button><button data-m="fit" aria-label="Fit map">${I.fit}</button></div>\n <div class="mempty" id="mEmpty" hidden></div></div>\n <div class="mdock"><div class="mpanel" id="mPanel"></div><div class="msub" id="mSub"></div></div><div class="mtools" id="mTools"></div><div class="mdrawer" id="mDrawer" hidden></div><div id="mSheet"></div>\n <input type="file" id="mFile" accept="image/*" hidden>`;
   stage = root.querySelector("#mStage");
   world = root.querySelector("#mWorld");
   cv = root.querySelector("#mFx");
@@ -1605,6 +1612,7 @@
   drawIni(m);
   drawEv(m);
   M.drawnOnce = true;
+  ltKick();
   drawOv(m);
   drawTools();
   drawSub();
@@ -1778,7 +1786,7 @@
  function drawEls(m) {
   const box = root.querySelector("#mEls");
   box.style.display = M.layers.el ? "" : "none";
-  const els = (m.elements || []).filter(visible).filter(e => !fogHides(m, e.x, e.y, 1));
+  const els = (m.elements || []).filter(visible).filter(e => e.type !== "light" || dm()).filter(e => e.type === "light" || !fogHides(m, e.x, e.y, 1));
   const seen = new Set;
   for (const e of els) {
    seen.add(e.id);
@@ -1905,7 +1913,7 @@
   }
   svg.innerHTML = s;
  }
- const TOOLS = [ [ "move", "Move", I.move, 0 ], [ "ruler", "Measure", I.ruler, 0 ], [ "terrain", "Terrain", I.terrain, 1 ], [ "paint", "Tiles", I.brush, 1 ], [ "aoe", "Area", I.aoe, 1 ], [ "place", "Place", I.place, 1 ], [ "fx", "Effects", I.fx, 0 ], [ "attack", "Attack", I.attack, 0 ], [ "gold", "Gold", I.gold, 1 ], [ "weather", "Weather", I.cloud, 1 ], [ "tokens", "Tokens", I.tokens, 1 ], [ "anim", "Anims", I.anim, 1 ], [ "fog", "Fog", I.fog, 1 ], [ "layers", "View", I.layers, 0 ], [ "settings", "Map", I.gear, 1 ] ];
+ const TOOLS = [ [ "move", "Move", I.move, 0 ], [ "ruler", "Measure", I.ruler, 0 ], [ "terrain", "Terrain", I.terrain, 1 ], [ "paint", "Tiles", I.brush, 1 ], [ "aoe", "Area", I.aoe, 1 ], [ "place", "Place", I.place, 1 ], [ "fx", "Effects", I.fx, 0 ], [ "attack", "Attack", I.attack, 0 ], [ "gold", "Gold", I.gold, 1 ], [ "weather", "Weather", I.cloud, 1 ], [ "tokens", "Tokens", I.tokens, 1 ], [ "anim", "Anims", I.anim, 1 ], [ "fog", "Fog", I.fog, 1 ], [ "light", "Light", I.bulb, 1 ], [ "layers", "View", I.layers, 0 ], [ "settings", "Map", I.gear, 1 ] ];
  function drawTools() {
   const D = dm() && C.state.canWrite;
   const tb = root.querySelector("#mTools"), sx = tb.scrollLeft;
@@ -1942,6 +1950,7 @@
    const f = m && m.fog;
    if (!f || !f.on) h = `<button class="msc on" data-m="fogon">${I.fog}Turn on fog of war</button><span class="mnote2">Players only see squares you reveal</span>`; else h = [ [ "reveal", "Reveal", I.eye ], [ "hide", "Hide", I.eyeoff ] ].map(([k, l, ic]) => `<button class="msc${M.fogMode === k ? " on" : ""}" data-m="fogmode" data-v="${k}">${ic}${l}</button>`).join("") + `<span class="msep"></span>` + [ 1, 3, 5 ].map(n => `<button class="msc${M.fogBrush === n ? " on" : ""}" data-m="fogbrush" data-v="${n}">${n}×${n}</button>`).join("") + `<span class="msep"></span><button class="msc" data-m="fogparty">Reveal around party</button><button class="msc" data-m="fogall" data-v="1">Reveal all</button><button class="msc" data-m="fogall" data-v="0">Hide all</button><button class="msc" data-m="fogoff">Turn off</button>`;
   }
+  if (M.tool === "light") h = ltSub(map() || {});
   if (M.tool === "layers") h = [ [ "wx", "Weather" ], [ "grid", "Grid" ], [ "bg", "Background" ], [ "terr", "Terrain" ], [ "paint", "Tiles" ], [ "aoe", "Areas" ], [ "el", "Objects" ], [ "names", "Names" ] ].map(([k, l]) => `<button class="msc${M.layers[k] ? " on" : ""}" data-m="layer" data-v="${k}">${M.layers[k] ? I.eye : I.eyeoff}${l}</button>`).join("") + (dm() ? `<span class="msep"></span><button class="msc${M.showHidden ? " on" : ""}" data-m="showhid">${M.showHidden ? I.eye : I.eyeoff}Hidden items</button>` : "");
   const sl = [ ...el.querySelectorAll(".fxrow") ].map(r => r.scrollLeft), s0 = el.scrollLeft, sameTool = el.dataset.tool === M.tool;
   el.innerHTML = h;
@@ -1966,6 +1975,7 @@
    aoe: M.aoeShape === "cells" ? "Tap or drag over squares" : "Drag from the centre or start point",
    place: "Tap a square to place it",
    gold: "Tap a token to give gold",
+   light: "Tap empty ground to add a light · tap a prop or light to change it",
    fx: M.pick ? "Now tap the target" : "Tap where it starts (or a token)",
    attack: M.pick ? "Now tap the target" : "Tap the attacker",
    fog: map() && map().fog && map().fog.on ? M.fogMode === "reveal" ? "Drag to reveal · two fingers to move" : "Drag to hide · two fingers to move" : ""
@@ -1983,6 +1993,18 @@
   let h = "";
   const s = M.sel;
   const D = dm() && C.state.canWrite;
+  if (M.tool === "light" && D) {
+   const le = M.lsel && M.lsel.startsWith("e:") && (m.elements || []).find(x => "e:" + x.id === M.lsel);
+   const q = !le && M.lsel && (terrOf(m).p || []).find(x => x.id === M.lsel);
+   h = le ? ltElPanel(m, le, true) : q && propDef(q.a) ? ltPanel(m, q, true) : "";
+   if (el.dataset.h !== h) {
+    el.classList.toggle("fresh", el.hidden || !el.innerHTML);
+    el.dataset.h = h;
+    el.innerHTML = h;
+   }
+   el.hidden = !h;
+   return;
+  }
   if (M.tool === "terrain" && D) {
    h = terrPanel(m);
    if (el.dataset.h !== h) {
@@ -2014,7 +2036,7 @@
    if (e) {
     const T = ELS[e.type] || ELS.note;
     h = `<div class="mph"><b>${esc(e.label || T.n)}</b>${e.type === "chest" && e.gold ? `<span class="chip">${esc(e.gold)} gp inside</span>` : ""}<button class="mx" data-m="desel" aria-label="Close">${I.x}</button></div>`;
-    if (D) {
+    if (D && e.type === "light") h += ltElPanel(m, e, false); else if (D) {
      h += `<div class="mrow">${e.type === "door" || e.type === "chest" ? `<button class="mb" data-m="eopen" data-id="${esc(e.id)}">${e.open ? "Close" : "Open"}</button>` : ""}<button class="mb" data-m="ehide" data-id="${esc(e.id)}">${e.hidden ? I.eye + " Reveal" : I.eyeoff + " Hide"}</button><button class="mb" data-m="etrig" data-id="${esc(e.id)}">${I.fx} Trigger</button><button class="mb danger" data-m="edel" data-id="${esc(e.id)}">Remove</button></div>\n   <div class="mrow"><span>Label</span><input class="mi" data-m="elabel" data-id="${esc(e.id)}" value="${esc(e.label || "")}" placeholder="${esc(T.n)}">${e.type === "chest" ? `<span>Gold</span><input class="mi sm" type="number" inputmode="numeric" data-m="egold" data-id="${esc(e.id)}" value="${esc(e.gold || "")}">` : ""}</div>\n   <div class="mrow"><span>Effect</span><select class="mi" data-m="eanim" data-id="${esc(e.id)}"><option value="">None</option>${FXCATS.map(([ck, cl]) => `<optgroup label="${cl}">${Object.entries(PRESETS).filter(([, o]) => o.cat === ck).map(([k, o]) => `<option value="${k}"${e.anim === k ? " selected" : ""}>${o.name}</option>`).join("")}</optgroup>`).join("")}${anims().map(a => `<option value="${esc(a.id)}"${e.anim === a.id ? " selected" : ""}>${esc(a.title)}</option>`).join("")}</select></div>`;
     }
    }
@@ -2134,7 +2156,7 @@
    aoe: aoeEl && aoeEl.getAttribute("data-aoe")
   };
   const D = dm() && C.state.canWrite;
-  if (M.tool === "move") {
+  if (M.tool === "move" || M.tool === "light" && G.el && D && ((m.elements || []).find(x => x.id === G.el) || {}).type === "light") {
    const t = G.tok && (m.tokens || []).find(x => x.id === G.tok);
    if (t && canDrag(t) && C.state.canWrite) {
     G.type = "tok";
@@ -2347,6 +2369,13 @@
       el.y = c.y;
      }
     });
+    if (M.tool === "light") {
+     M.lsel = "e:" + id;
+     drawPanel(m);
+    }
+   } else if (M.tool === "light") {
+    M.lsel = "e:" + g.el;
+    drawPanel(m);
    } else select({
     type: "el",
     id: g.el
@@ -2415,6 +2444,43 @@
   }
   if (g.moved) return;
   const w = g.w, c = cellOf(w);
+  if (M.tool === "light" && D) {
+   const P = propOrder(propsOf(m));
+   let hit = null;
+   for (let i = P.length - 1; i >= 0; i--) {
+    const q = P[i], a = propDef(q.a);
+    if (!a) continue;
+    const {w: pw, h: ph} = pSize(a, q);
+    const rr = -(+q.r || 0) * Math.PI / 180, dx = w.x - q.x, dy = w.y - q.y;
+    const lx = dx * Math.cos(rr) - dy * Math.sin(rr), ly = dx * Math.sin(rr) + dy * Math.cos(rr);
+    if (Math.abs(lx) < pw * .5 && Math.abs(ly) < ph * .5) {
+     hit = q;
+     break;
+    }
+   }
+   if (hit) {
+    M.lsel = hit.id;
+    drawPanel(m);
+    return;
+   }
+   if (c.x < 0 || c.y < 0 || c.x >= m.cols || c.y >= m.rows) return;
+   const o = {
+    id: uid(),
+    type: "light",
+    x: c.x,
+    y: c.y,
+    lt: {
+     r: 20,
+     c: "#ffb35c",
+     f: 1
+    }
+   };
+   M.lsel = "e:" + o.id;
+   edit(mm => {
+    mm.elements = (mm.elements || []).concat([ o ]);
+   }, true);
+   return;
+  }
   if (M.tool === "move") {
    if (g.tok) select({
     type: "tok",
@@ -2534,9 +2600,313 @@
  }
  function fogHides(m, x, y, n) {
   if (dm() || !m.fog || !m.fog.on) return false;
-  const r = m.fog.rev || {};
-  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) if (r[x + dx + "," + (y + dy)]) return false;
+  const r = m.fog.rev || {}, lc = ltFog(m) ? litCells(m) : {};
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) if (r[x + dx + "," + (y + dy)] || lc[x + dx + "," + (y + dy)]) return false;
   return true;
+ }
+
+ const LT_COLS = [ [ "#ffb35c", "Fire" ], [ "#ffd98a", "Candle" ], [ "#fff4e0", "White" ], [ "#8fc8ff", "Cold" ], [ "#7dff9a", "Green" ], [ "#b48cff", "Arcane" ], [ "#ff6a5a", "Red" ] ];
+ const LT_RAD = [ 5, 10, 15, 20, 30, 60 ];
+ function autoLight(a) {
+  const n = (a && a.n || "").toLowerCase();
+  if (!/\b(lanterns?|candles?|torch(es)?|fireplace|hearth|hearth oven|chandelier|sconce|brazier|campfire|bonfire|lamps?|crystal lantern|fire pit|firepit)\b/.test(n)) return null;
+  const arc = /crystal|purple|arcane|magic/.test(n);
+  const r = /candle/.test(n) && !/chandelier/.test(n) ? 5 : /chandelier/.test(n) ? 30 : /fireplace|hearth|bonfire|campfire|fire ?pit/.test(n) ? 25 : /brazier|torch/.test(n) ? 20 : 15;
+  return {
+   r: r,
+   c: arc ? "#b48cff" : /candle/.test(n) ? "#ffd98a" : "#ffb35c",
+   f: arc ? 2 : 1
+  };
+ }
+ function elLit(e) {
+  return e.lt && typeof e.lt === "object" ? e.lt : {
+   r: 20,
+   c: "#ffb35c",
+   f: 1
+  };
+ }
+ function ltRows(L, off) {
+  const r = L ? +L.r : 0, col = L ? L.c : "#ffb35c", f = L ? +L.f || 0 : 1;
+  return `<div class="mrow"><span>Light</span>${off ? `<button class="mb${!L ? " on" : ""}" data-m="ltr" data-v="0">Off</button>` : ""}${LT_RAD.map(n => `<button class="mb${r === n ? " on" : ""}" data-m="ltr" data-v="${n}">${n} ft</button>`).join("")}</div>${L ? `<div class="mrow"><span>Colour</span>${LT_COLS.map(([c, l]) => `<button class="mcol${col === c ? " on" : ""}" style="--c:${c}" data-m="ltc" data-v="${c}" aria-label="${l}"></button>`).join("")}</div><div class="mrow"><span>Glow</span>${[ [ 1, "Flicker" ], [ 2, "Pulse" ], [ 0, "Steady" ] ].map(([n, l]) => `<button class="mb${f === n ? " on" : ""}" data-m="ltf" data-v="${n}">${l}</button>`).join("")}</div>` : ""}${L && !ltOn(map()) ? `<p class="mnote">Turn on darkness in the Light tool to see it properly.</p>` : ""}`;
+ }
+ function ltElPanel(m, e, close) {
+  return `${close ? `<div class="mph"><span style="color:#ffd36b">${I.bulb}</span><b>${esc(e.label || "Light")}</b><button class="mx" data-m="ltdesel" aria-label="Close">${I.x}</button></div>` : ""}${ltRows(elLit(e), false)}<div class="mrow"><button class="mb" data-m="ltehide">${e.hidden ? I.eye + " Turn on" : I.eyeoff + " Turn off"}</button><button class="mb danger" data-m="ltedel">Remove</button></div><p class="mnote">Players only see the glow, not the bulb · drag it to move</p>`;
+ }
+ function litOf(q, a) {
+  if (q.lt === 0) return null;
+  if (q.lt && +q.lt.r > 0) return q.lt;
+  return autoLight(a || propDef(q.a));
+ }
+ function lightsOf(m) {
+  const ft = +m.ft || 5, out = [];
+  const hid = M.tLayHide || {};
+  for (const q of propsOf(m)) {
+   if (hid[lyr(q)]) continue;
+   const a = propDef(q.a), L = a && litOf(q, a);
+   if (!L) continue;
+   out.push({
+    x: q.x,
+    y: q.y,
+    r: +L.r / ft * CELL,
+    c: /^#[0-9a-f]{6}$/i.test(L.c || "") ? L.c : "#ffb35c",
+    f: +L.f || 0,
+    sd: (q.x * 13 + q.y * 7) % 100
+   });
+  }
+  for (const e of m.elements || []) {
+   if (e.type === "light" && !e.hidden) {
+    const L = elLit(e);
+    if (+L.r > 0) out.push({
+     x: (e.x + .5) * CELL,
+     y: (e.y + .5) * CELL,
+     r: +L.r / ft * CELL,
+     c: /^#[0-9a-f]{6}$/i.test(L.c || "") ? L.c : "#ffb35c",
+     f: +L.f || 0,
+     sd: (e.x * 13 + e.y * 7) % 100
+    });
+    continue;
+   }
+   if (e.type !== "torch" || e.hidden) continue;
+   out.push({
+    x: (e.x + .5) * CELL,
+    y: (e.y + .5) * CELL,
+    r: 20 / ft * CELL,
+    c: "#ffb35c",
+    f: 1,
+    sd: (e.x * 13 + e.y * 7) % 100
+   });
+  }
+  return out;
+ }
+ function ltOn(m) {
+  return !!(m && m.lt && m.lt.on);
+ }
+ function ltFog(m) {
+  return ltOn(m) && m.lt.fog !== false;
+ }
+ function litCells(m) {
+  const L = lightsOf(m), sig = m.id + JSON.stringify(L.map(l => [ l.x, l.y, l.r ]));
+  if (LT.cells && LT.csig === sig) return LT.cells;
+  const out = {};
+  for (const l of L) {
+   const R = l.r * 2 * .85, x0 = Math.max(0, Math.floor((l.x - R) / CELL)), x1 = Math.min(m.cols - 1, Math.floor((l.x + R) / CELL)), y0 = Math.max(0, Math.floor((l.y - R) / CELL)), y1 = Math.min(m.rows - 1, Math.floor((l.y + R) / CELL));
+   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = (x + .5) * CELL - l.x, dy = (y + .5) * CELL - l.y;
+    if (dx * dx + dy * dy <= R * R) out[x + "," + y] = 1;
+   }
+  }
+  LT.cells = out;
+  LT.csig = sig;
+  return out;
+ }
+ const LT = {
+  raf: 0,
+  last: 0,
+  sig: ""
+ };
+ function rgbOf(h) {
+  return [ 1, 3, 5 ].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
+ }
+ function ltKick() {
+  if (!LT.raf) LT.raf = requestAnimationFrame(ltFrame);
+ }
+ function ltFrame(t) {
+  LT.raf = 0;
+  const m = map();
+  const c = root && root.querySelector("#mLit");
+  if (!c) return;
+  if (!root.isConnected || C.state.tab !== "map" || !ltOn(m)) {
+   if (c.width) {
+    c.width = c.height = 0;
+    LT.sig = "";
+   }
+   return;
+  }
+  const L = lightsOf(m), anim = L.some(l => l.f);
+  if (anim && t - LT.last < 33) {
+   LT.raf = requestAnimationFrame(ltFrame);
+   return;
+  }
+  LT.last = t;
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1), cw = c.clientWidth, ch = c.clientHeight;
+  const sig = [ cw, ch, M.v.x, M.v.y, M.v.s, m.id, m.cols, m.rows, m.lt.dark, dm(), JSON.stringify(L) ].join("|");
+  if (!anim && sig === LT.sig) {
+   LT.raf = requestAnimationFrame(ltFrame);
+   return;
+  }
+  LT.sig = sig;
+  if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) {
+   c.width = Math.round(cw * dpr);
+   c.height = Math.round(ch * dpr);
+  }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cw, ch);
+  const s = M.v.s, ox = M.v.x, oy = M.v.y, Wd = m.cols * CELL * s, Ht = m.rows * CELL * s;
+  const dk = Math.max(0, Math.min(1, m.lt.dark == null ? .75 : +m.lt.dark)) * (dm() ? .6 : 1);
+  g.save();
+  g.beginPath();
+  g.rect(ox, oy, Wd, Ht);
+  g.clip();
+  g.fillStyle = `rgba(5,5,14,${dk})`;
+  g.fillRect(ox, oy, Wd, Ht);
+  const tt = t / 1e3;
+  const P = L.map(l => {
+   const fl = l.f === 1 ? 1 + .035 * Math.sin(tt * 9.3 + l.sd) + .025 * Math.sin(tt * 23.1 + l.sd * 3) + .02 * Math.sin(tt * 3.7 + l.sd) : l.f === 2 ? 1 + .06 * Math.sin(tt * 1.8 + l.sd) : 1;
+   return {
+    x: ox + l.x * s,
+    y: oy + l.y * s,
+    R: l.r * 2 * s * fl,
+    fl: fl,
+    rgb: rgbOf(l.c),
+    l: l
+   };
+  }).filter(p => p.x + p.R > 0 && p.y + p.R > 0 && p.x - p.R < cw && p.y - p.R < ch);
+  g.globalCompositeOperation = "destination-out";
+  for (const p of P) {
+   const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.R);
+   gr.addColorStop(0, "rgba(0,0,0,1)");
+   gr.addColorStop(.42, "rgba(0,0,0,.97)");
+   gr.addColorStop(.6, "rgba(0,0,0,.62)");
+   gr.addColorStop(.85, "rgba(0,0,0,.2)");
+   gr.addColorStop(1, "rgba(0,0,0,0)");
+   g.fillStyle = gr;
+   g.fillRect(p.x - p.R, p.y - p.R, p.R * 2, p.R * 2);
+  }
+  g.globalCompositeOperation = "lighter";
+  for (const p of P) {
+   const k = .75 + .25 * p.fl;
+   const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.R);
+   gr.addColorStop(0, `rgba(${p.rgb},${.34 * k})`);
+   gr.addColorStop(.18, `rgba(${p.rgb},${.2 * k})`);
+   gr.addColorStop(.5, `rgba(${p.rgb},${.08 * k})`);
+   gr.addColorStop(1, `rgba(${p.rgb},0)`);
+   g.fillStyle = gr;
+   g.fillRect(p.x - p.R, p.y - p.R, p.R * 2, p.R * 2);
+   const cr = Math.max(6, CELL * .45 * s) * (.9 + .2 * p.fl - .2);
+   const g2 = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, cr);
+   g2.addColorStop(0, `rgba(255,248,230,${.55 * k})`);
+   g2.addColorStop(.35, `rgba(${p.rgb},${.35 * k})`);
+   g2.addColorStop(1, `rgba(${p.rgb},0)`);
+   g.fillStyle = g2;
+   g.fillRect(p.x - cr, p.y - cr, cr * 2, cr * 2);
+  }
+  g.restore();
+  g.globalCompositeOperation = "source-over";
+  LT.raf = requestAnimationFrame(ltFrame);
+ }
+ function ltPanel(m, q, close) {
+  const a = propDef(q.a), L = litOf(q, a);
+  return `${close ? `<div class="mph"><span class="tthumb sm">${propThumb(a, 26)}</span><b>${esc(a.n || "Prop")}</b><button class="mx" data-m="ltdesel" aria-label="Close">${I.x}</button></div>` : ""}${ltRows(L, true)}`;
+ }
+ function ltSelEl() {
+  if (M.tool === "light" && M.lsel && M.lsel.startsWith("e:")) return M.lsel.slice(2);
+  if (M.tool !== "light" && M.tool !== "terrain" && M.sel && M.sel.type === "el") return M.sel.id;
+  return null;
+ }
+ function ltEdit(fn) {
+  const eid = ltSelEl();
+  if (eid) {
+   edit(mm => {
+    const e = (mm.elements || []).find(x => x.id === eid);
+    if (!e) return;
+    const L = Object.assign({}, elLit(e));
+    fn(L);
+    if (+L.r > 0) e.lt = L;
+   }, true);
+   return;
+  }
+  const id = M.tool === "light" ? M.lsel : M.tsel;
+  if (!id) return;
+  edit(mm => {
+   const q = ((mm.terr || {}).p || []).find(x => x.id === id);
+   if (!q) return;
+   const a = propDef(q.a), cur = litOf(q, a);
+   const L = cur ? Object.assign({}, cur) : {
+    r: 15,
+    c: "#ffb35c",
+    f: 1
+   };
+   fn(L);
+   q.lt = +L.r > 0 ? L : 0;
+  }, true);
+ }
+ function ltClick(k, v, m) {
+  if (k === "lton") {
+   edit(mm => {
+    mm.lt = Object.assign({
+     dark: .75,
+     fog: true
+    }, mm.lt || {}, {
+     on: v === "1"
+    });
+   }, true);
+   ltKick();
+   return true;
+  }
+  if (k === "ltdark") {
+   edit(mm => {
+    mm.lt = Object.assign({
+     on: true,
+     fog: true
+    }, mm.lt || {}, {
+     dark: +v
+    });
+   }, true);
+   return true;
+  }
+  if (k === "ltfog") {
+   edit(mm => {
+    mm.lt = Object.assign({}, mm.lt || {}, {
+     fog: !(mm.lt && mm.lt.fog !== false)
+    });
+   }, true);
+   return true;
+  }
+  if (k === "ltehide" || k === "ltedel") {
+   const eid = ltSelEl();
+   if (!eid) return true;
+   edit(mm => {
+    if (k === "ltedel") mm.elements = (mm.elements || []).filter(x => x.id !== eid); else {
+     const e = (mm.elements || []).find(x => x.id === eid);
+     if (e) e.hidden = !e.hidden;
+    }
+   }, true);
+   if (k === "ltedel") {
+    M.lsel = null;
+    if (M.sel && M.sel.id === eid) M.sel = null;
+   }
+   return true;
+  }
+  if (k === "ltdesel") {
+   M.lsel = null;
+   drawPanel(m);
+   return true;
+  }
+  if (k === "ltr") {
+   ltEdit(L => {
+    L.r = +v;
+   });
+   return true;
+  }
+  if (k === "ltc") {
+   ltEdit(L => {
+    L.c = v;
+   });
+   return true;
+  }
+  if (k === "ltf") {
+   ltEdit(L => {
+    L.f = +v;
+   });
+   return true;
+  }
+  return false;
+ }
+ function ltSub(m) {
+  if (!ltOn(m)) return `<button class="msc on" data-m="lton" data-v="1">${I.bulb}Turn on darkness</button><span class="mnote2">Only lit areas show · tap the map to drop a light</span>`;
+  const d = m.lt.dark == null ? .75 : +m.lt.dark;
+  return [ [ .4, "Dusk" ], [ .62, "Dim" ], [ .75, "Dark" ], [ .92, "Pitch black" ] ].map(([n, l]) => `<button class="msc${Math.abs(d - n) < .01 ? " on" : ""}" data-m="ltdark" data-v="${n}">${l}</button>`).join("") + `<span class="msep"></span><button class="msc${ltFog(m) ? " on" : ""}" data-m="ltfog">${ltFog(m) ? I.eye : I.eyeoff}Light shows through fog</button><button class="msc" data-m="lton" data-v="0">Turn off</button>`;
  }
  const FR = 4;
  function drawFog(m) {
@@ -2550,7 +2920,8 @@
   c.style.display = "";
   c.classList.toggle("dmv", dm());
   const r = fogRev(m);
-  const sig = m.id + "|" + m.cols + "x" + m.rows + "|" + dm() + "|" + JSON.stringify(r);
+  const LS = ltFog(m) ? lightsOf(m) : [];
+  const sig = m.id + "|" + m.cols + "x" + m.rows + "|" + dm() + "|" + JSON.stringify(r) + "|" + JSON.stringify(LS.map(l => [ l.x, l.y, l.r ]));
   if (c.dataset.sig === sig) return;
   c.dataset.sig = sig;
   const P = 6;
@@ -2566,6 +2937,19 @@
   for (const k in r) {
    const [a, b] = k.split(",").map(Number);
    x.clearRect((a + P) * FR, (b + P) * FR, FR, FR);
+  }
+  if (LS.length) {
+   x.globalCompositeOperation = "destination-out";
+   for (const l of LS) {
+    const cx = (l.x / CELL + P) * FR, cy = (l.y / CELL + P) * FR, R = l.r * 2 / CELL * FR;
+    const gr = x.createRadialGradient(cx, cy, 0, cx, cy, R);
+    gr.addColorStop(0, "rgba(0,0,0,1)");
+    gr.addColorStop(.55, "rgba(0,0,0,.92)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = gr;
+    x.fillRect(cx - R, cy - R, R * 2, R * 2);
+   }
+   x.globalCompositeOperation = "source-over";
   }
  }
  function fogAt(m, w) {
@@ -3031,6 +3415,7 @@
    setTimeout(draw, 30);
    return;
   }
+  if (k.startsWith("lt") && ltClick(k, v, map())) return;
   if (k === "fogon" || k === "fogoff") {
    edit(mm => {
     mm.fog = Object.assign({
@@ -4959,7 +5344,7 @@
   if (!q) return "";
   const a = propDef(q.a);
   if (!a) return "";
-  return `<div class="mph"><span class="tthumb sm">${propThumb(a, 26)}</span><b>Prop</b><button class="mx" data-m="tpdesel" aria-label="Close">${I.x}</button></div>\n <div class="mrow"><span>Size</span><button class="mb" data-m="tpsz" data-v="-1">−</button><button class="mb" data-m="tpsz" data-v="1">+</button><span>Turn</span><button class="mb" data-m="tprot" data-v="-15">⟲</button><button class="mb" data-m="tprot" data-v="15">⟳</button><button class="mb" data-m="tprot" data-v="90">90°</button><button class="mb" data-m="tpflip">Flip</button></div>\n <div class="mrow"><span>Layer</span>${LAY.map(([l], i) => `<button class="mb${lyr(q) === i ? " on" : ""}" data-m="tplay" data-v="${i}" title="${esc(LAY[i][1])}">${l}</button>`).join("")}</div><div class="mrow"><span>Order</span><button class="mb" data-m="tpz" data-v="1" title="To front">⤒</button><button class="mb" data-m="tpstep" data-v="1">Forward</button><button class="mb" data-m="tpstep" data-v="-1">Back</button><button class="mb" data-m="tpz" data-v="0" title="To back">⤓</button></div><div class="mrow"><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge, [ ] back/forward</p>`;
+  return `<div class="mph"><span class="tthumb sm">${propThumb(a, 26)}</span><b>Prop</b><button class="mx" data-m="tpdesel" aria-label="Close">${I.x}</button></div>\n <div class="mrow"><span>Size</span><button class="mb" data-m="tpsz" data-v="-1">−</button><button class="mb" data-m="tpsz" data-v="1">+</button><span>Turn</span><button class="mb" data-m="tprot" data-v="-15">⟲</button><button class="mb" data-m="tprot" data-v="15">⟳</button><button class="mb" data-m="tprot" data-v="90">90°</button><button class="mb" data-m="tpflip">Flip</button></div>\n <div class="mrow"><span>Layer</span>${LAY.map(([l], i) => `<button class="mb${lyr(q) === i ? " on" : ""}" data-m="tplay" data-v="${i}" title="${esc(LAY[i][1])}">${l}</button>`).join("")}</div><div class="mrow"><span>Order</span><button class="mb" data-m="tpz" data-v="1" title="To front">⤒</button><button class="mb" data-m="tpstep" data-v="1">Forward</button><button class="mb" data-m="tpstep" data-v="-1">Back</button><button class="mb" data-m="tpz" data-v="0" title="To back">⤓</button></div>${ltPanel(m, q, false)}<div class="mrow"><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge, [ ] back/forward</p>`;
  }
  function terrClick(k, v, m) {
   if (k === "tmode") {
