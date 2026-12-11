@@ -1066,3 +1066,20 @@ nav.tabs button[aria-selected="true"]::after{animation:none}
 .synccard b{display:block;font-size:15px;margin-bottom:4px}.synccard p{margin:0 0 10px;font-size:14px;line-height:1.45;opacity:.85}
 .synccard.ok{border-color:#3e6a50}.synccard.ok b{color:var(--green)}.synccard.warn{border-color:#b08a3a}
 .synccard .links{display:flex;gap:8px;flex-wrap:wrap}
+.actseg{flex-wrap:wrap}
+.actseg .actadd{border-style:dashed!important;opacity:.85}.actseg .actadd.on{opacity:1}
+.actseg .actx{font-style:normal;margin-left:6px;opacity:.7;padding:0 2px}.actseg .actx:hover{opacity:1}
+.actnew{display:flex;gap:8px;align-items:center;margin-top:10px}.actnew .ln{flex:1;font-size:16px;margin:0}
+.acthint{font-size:12.5px;margin:6px 0 0;opacity:.75}
+.acttabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 8px;margin:0 0 6px}
+.acttabs button{flex:none;font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.acttabs button i{font-style:normal;font-size:11.5px;opacity:.6;margin-left:3px}
+.acttabs button.on{background:var(--wax);border-color:var(--wax);color:#fff}.acttabs button.on i{opacity:.85}
+.acttabs .acted{border-style:dashed;opacity:.85}
+.acttabs.sub{margin-top:-4px}.acttabs.sub button{font-size:13px;padding:4px 10px}
+.acttabs.sub button.on{background:transparent;color:var(--wax);border-color:var(--wax)}
+.actlist{display:grid;gap:6px}
+.actrow{display:flex;align-items:center;gap:6px}.actrow.sub{padding-left:14px}
+.actrow .ln{flex:1;min-width:0;font-size:16px;margin:0}
+.actrow .actind{opacity:.6}.actrow .actn{font-size:12px;opacity:.6;min-width:16px;text-align:center}
+.actrow .minib[disabled]{opacity:.3}.actrow .actrm{color:var(--wax)}

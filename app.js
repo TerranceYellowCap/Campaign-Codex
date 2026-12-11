@@ -246,6 +246,15 @@ async function restoreAll(o){const items=o.items.filter(i=>i&&typeof i==="object
  const cur=source();const todo=items.filter(i=>{const c=cur[i.id];return !c||(c.updated||0)<(i.updated||0)});if(!todo.length){toast("You're already up to date");return}
  toast("Importing "+todo.length+" things…");let n=0;for(const i of todo){if(!i.createdBy)i.createdBy=state.me||null;if(await putItem(i,{noUndo:true})!==false)n++}
  UNDO.u.length=0;UNDO.r.length=0;undoBtn();toast("Imported "+n+" things");render()}
+function openActs(){if(sheet)return;bundle=null;const c=byId(curCamp());if(!c)return;const L=actList(c),F=actFlat(c);
+ const used=id=>all("story").filter(x=>(x.campaignIds||[]).includes(c.id)&&(x.act===id||L.some(a=>a.p===id&&a.id===x.act))).length;
+ const row=a=>{const sib=L.filter(x=>(x.p||"")===(a.p||""));const k=sib.indexOf(a);return `<div class="actrow${a.p?" sub":""}">${a.p?`<span class="actind">↳</span>`:""}<input class="ln" data-actname="${esc(a.id)}" value="${esc(a.n)}" maxlength="40" aria-label="Act name"><span class="actn">${used(a.id)}</span><button type="button" class="minib" data-actmv="${esc(a.id)}" data-d="-1" ${k===0?"disabled":""} aria-label="Move up">↑</button><button type="button" class="minib" data-actmv="${esc(a.id)}" data-d="1" ${k===sib.length-1?"disabled":""} aria-label="Move down">↓</button>${a.p?"":`<button type="button" class="minib" data-actsub="${esc(a.id)}" title="Add a sub-tab">＋ sub</button>`}<button type="button" class="minib actrm" data-actrm="${esc(a.id)}" aria-label="Delete">×</button></div>`};
+ $("#sheetRoot").innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Acts" style="--kc:var(--wax)"><div class="s-top"><span class="s-kind">ACTS · ${esc(c.title)}</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div>
+ <p class="sub" style="margin:0 0 12px">These are the tabs on your Story page. Name them anything ("Town 1 route"), give any act sub-tabs, and the number shows how many chapters are in each.</p>
+ <div class="actlist">${F.map(row).join("")}</div>
+ <div class="actnew"><input id="f-newact" class="ln" placeholder="${esc(nextActName(F.map(a=>a.n)))}" maxlength="40" autocomplete="off"><button type="button" class="btn sm" data-act="actAddTop">Add act</button></div>
+ <div class="links" style="margin-top:14px"><button type="button" class="btn ghost sm" data-act="actReset">Reset to Prologue, Act I–V, Epilogue</button></div></div></div>`}
+async function actsChange(fn){const c=byId(curCamp());if(!c||!state.canWrite)return;const L=JSON.parse(JSON.stringify(actList(c)));const r=fn(L,c);if(r===false)return;await saveActs(c,L);render.keep=true;render();const y=($(".sheet")||{}).scrollTop||0;openActs();const sh=$(".sheet");if(sh)sh.scrollTop=y}
 function openSync(){if(sheet)return;bundle=null;const cloud=state.mode==="cloud",S=stranded(),nc=S.filter(i=>i.kind==="campaign").length;
  const stat=cloud?`<div class="synccard ok"><b>✓ Synced to your Claude account</b><p>Everything you change saves straight away. Open this same page on your phone, tablet or PC, signed in to Claude (the app or claude.ai), and it's all there. Changes show up live on the other device, no refresh needed.</p></div>`
   :`<div class="synccard"><b>Only saved on this device</b><p>This happens when the page is opened outside Claude (like the downloaded zip) or it couldn't connect. Open the Campaign Codex page from your Claude account to sync. If you're already there, try reconnecting.</p><button class="btn sm" data-act="syncRetry">Reconnect</button></div>`;
@@ -291,7 +300,18 @@ function viewCampDetail(c){
  if(dm&&state.canWrite)h+=`<div class="codesearch"><label class="lbl" for="codeq" style="margin-top:0">ADD A PLAYER BY PLAYERCODE</label><input id="codeq" class="search" style="margin:0" placeholder="e.g. KQ7M-2XHD" autocomplete="off" autocapitalize="characters" value="${esc(state.codeQ)}"><div id="codeRes">${codeResults(c)}</div></div>`;
  return h;
 }
-const storySort=(a,b)=>(ACTS.indexOf(a.act)-ACTS.indexOf(b.act))||((+a.order||0)-(+b.order||0));
+function actCamp(ids){const c=(ids||[]).map(byId).find(x=>x&&x.kind==="campaign");return c||byId(curCamp())}
+function actList(c){if(c&&Array.isArray(c.acts)&&c.acts.length)return c.acts.map(a=>typeof a==="string"?{id:a,n:a,p:""}:a);return ACTS.map(a=>({id:a,n:a,p:""}))}
+function actTop(L){return L.filter(a=>!a.p||!L.some(x=>x.id===a.p))}
+function actFlat(c){const L=actList(c),out=[];for(const t of actTop(L)){out.push(t);for(const x of L)if(x.p===t.id)out.push(x)}return out}
+function actName(c,id,short){const L=actList(c),a=L.find(x=>x.id===id);if(!a)return id||"Unsorted";const p=a.p&&L.find(x=>x.id===a.p);return p&&!short?p.n+" · "+a.n:a.n}
+function actsOf(c){return actFlat(c).map(a=>a.n)}
+function actTabSel(c){if(!c)return{cur:"all",sub:"all"};const L=actList(c);let cur=(state.actTab||{})[c.id]||"all";if(cur!=="all"&&!actTop(L).some(a=>a.id===cur))cur="all";let sub=(state.subTab||{})[c.id]||"all";if(sub!=="all"&&!L.some(a=>a.id===sub&&a.p===cur))sub="all";return{cur,sub}}
+function defAct(c){if(c&&state.filter!=="all"){const{cur,sub}=actTabSel(c);if(sub!=="all")return sub;if(cur!=="all")return cur}const F=actFlat(c);return(F.find(a=>a.id==="Act I")||F[0]||{id:"Act I"}).id}
+const ROMAN=n=>{let r="";for(const[v,l]of[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]])while(n>=v){r+=l;n-=v}return r};
+function nextActName(list){let n=0;for(const a of list){const m=/^Act ([IVX]+)$/.exec(a);if(m){let v=0;const R={I:1,V:5,X:10};const t=m[1];for(let i=0;i<t.length;i++){const x=R[t[i]],y=R[t[i+1]]||0;v+=x<y?-x:x}n=Math.max(n,v)}}return "Act "+ROMAN(n+1)}
+async function saveActs(c,acts){if(acts&&acts.length===0)acts=null;if(!c)return;if(state.example)await exitExample(false);c=byId(c.id)||c;await putItem(Object.assign({},c,{acts,updated:Date.now()}))}
+const storySort=(a,b)=>{const F=actFlat(actCamp(a.campaignIds)).map(x=>x.id);const G=actFlat(actCamp(b.campaignIds)).map(x=>x.id);const ia=F.indexOf(a.act),ib=G.indexOf(b.act);return(ia-ib)||((+a.order||0)-(+b.order||0))};
 function routeTree(xs,roots){
  const ids=new Set(xs.map(x=>x.id));let n=0;
  const kids=p=>xs.filter(x=>x.parentId===p&&ids.has(p));
@@ -304,25 +324,31 @@ function routeGroups(rs,roots){const IS=window.CodexIslands;if(!IS)return routeT
   return `<div class="rgrp${f?" fold":""}" style="--ic:${IS.col(g.isl.color)}"><button class="rgh" data-islt="${esc(g.isl.id)}" aria-expanded="${!f}"><span class="rgc">▾</span><i></i><b>${esc(g.isl.title)}</b><small>${n} route${n>1?"s":""}</small></button>${f?"":routeTree(rs,g.items)}</div>`}).join("")}
 function viewStory(){
  if(storyShut())return `<div class="empty">The DM is keeping the story under wraps for now.</div>`;
- const xs=all("story").filter(inFilter).filter(i=>matchQ(i,"story")).sort(storySort);
- const dm=state.role==="dm";
+ const xsAll=all("story").filter(inFilter).filter(i=>matchQ(i,"story")).sort(storySort);
+ const dm=state.role==="dm";const AC=state.filter!=="all"?byId(curCamp()):null;const AL=actList(AC);const{cur,sub}=actTabSel(AC);
+ let xs=xsAll;if(AC&&cur!=="all"){const ok=sub!=="all"?new Set([sub]):new Set([cur,...AL.filter(a=>a.p===cur).map(a=>a.id)]);xs=xsAll.filter(x=>ok.has(x.act))}
+ let tabs="";if(AC){const cnt=id=>xsAll.filter(x=>x.act===id||AL.some(a=>a.p===id&&a.id===x.act)).length;
+  tabs=`<div class="acttabs"><button type="button" class="${cur==="all"?"on":""}" data-acttab="all">All <i>${xsAll.length}</i></button>${actTop(AL).map(a=>`<button type="button" class="${cur===a.id?"on":""}" data-acttab="${esc(a.id)}">${esc(a.n)} <i>${cnt(a.id)}</i></button>`).join("")}${dm&&state.canWrite?`<button type="button" class="acted" data-act="actManage" title="Add, rename or reorder acts">✎ Acts</button>`:""}</div>`;
+  const subs=cur!=="all"?AL.filter(a=>a.p===cur):[];
+  if(subs.length)tabs+=`<div class="acttabs sub"><button type="button" class="${sub==="all"?"on":""}" data-subtab="all">All of ${esc(actName(AC,cur))}</button>${subs.map(a=>`<button type="button" class="${sub===a.id?"on":""}" data-subtab="${esc(a.id)}">${esc(a.n)} <i>${xsAll.filter(x=>x.act===a.id).length}</i></button>`).join("")}</div>`}
  const rs=all("route").filter(inFilter);
  const rIds=new Set(rs.map(r=>r.id)),chIds=new Set(xs.map(x=>x.id));
  const isRoot=r=>!r.parentId||!rIds.has(r.parentId);
  let h=head("Story","","story","Chapter");
  {const c=byId(curCamp());if(dm&&c)h+=`<div class="storyvis${c.storyOpen?" open":""}"><span>${c.storyOpen?"👁 Players can see the Story tab":"🔒 Story is hidden from players"}</span>${state.canWrite?`<button class="btn ${c.storyOpen?"ghost":""} sm" data-act="storyvis">${c.storyOpen?"Hide it":"Show to players"}</button>`:""}</div>`}
  if(dm&&state.canWrite&&rs.length)h+=`<div class="rgbar"><button class="btn ghost sm" data-islman="route">⧉ Branch groups</button></div>`;
- h+=search("story","Search chapters");
+ h+=tabs+search("story","Search chapters");
+ if(AC&&cur!=="all"&&!xs.length)return h+`<div class="empty">No chapters in ${esc(actName(AC,sub!=="all"?sub:cur))} yet.${canCreate("story")?` Tap <b>+ Chapter</b> to add one here.`:""}</div>`;
  if(!xs.length&&!rs.length)return h+`<div class="empty">No chapters yet.</div>`;
  h+=`<div class="timeline">`;let last=null;
- xs.forEach((s,i)=>{if(s.act!==last){h+=`<div class="act">${esc(s.act||"Unsorted")}</div>`;last=s.act}
+ xs.forEach((s,i)=>{if(s.act!==last){const C=AC||actCamp(s.campaignIds);const inT=AC&&cur!=="all";const nm=inT?(s.act===cur?(AL.some(a=>a.p===cur)&&sub==="all"?actName(C,cur):""):(sub!=="all"?"":actName(C,s.act,true))):actName(C,s.act);if(nm)h+=`<div class="act">${esc(nm)}</div>`;last=s.act}
   const ls=(s.links||[]).map(byId).filter(x=>x&&(!x.secret||state.isDM)&&x.kind!=="route");
   const roots=rs.filter(r=>r.chapterId===s.id&&isRoot(r));
   const cnt=rs.filter(r=>r.chapterId===s.id).length;
   h+=`<div class="chap pop" style="--i:${i}" data-n="${roman(i+1)}" data-open="${esc(s.id)}" tabindex="0"><h3>${esc(s.title)} ${secretSeal(s)}</h3>${s.body?`<p>${rich(s.body)}</p>`:""}${ls.length?`<div class="links">${ls.map(kindChip).join("")}</div>`:""}${dm&&canCreate("route")?`<div class="links"><button class="btn ghost sm" data-addroute="${esc(s.id)}">⑂ Add a route</button>${cnt?`<span class="chip">${cnt} route${cnt>1?"s":""}</span>`:""}</div>`:""}</div>`;
   if(roots.length)h+=`<div class="chroutes">${routeGroups(rs,roots)}</div>`});
  h+=`</div>`;
- const loose=rs.filter(r=>isRoot(r)&&(!r.chapterId||!chIds.has(r.chapterId)));
+ const allCh=new Set(all("story").map(x=>x.id));const loose=AC&&cur!=="all"?[]:rs.filter(r=>isRoot(r)&&(!r.chapterId||!allCh.has(r.chapterId)));
  if(loose.length)h+=`<div class="sec"><h3>Routes not tied to a chapter (${loose.length})</h3></div>${routeGroups(rs,loose)}`;
  return h;
 }
@@ -445,7 +471,7 @@ function openSheet(kind,id,preset){
   kind==="campaign"?{color:CAMP_COLS[all("campaign").length%CAMP_COLS.length],players:[]}:{},
   kind==="quest"?{status:"open",steps:[]}:{},kind==="route"?{status:"planned",parentId:""}:{},
   kind==="lore"?{category:state.loreCat!=="All"?state.loreCat:"Character",rank:2,traits:[""]}:{},
-  kind==="story"?{act:"Act I",order:all("story").length+1,links:[]}:{},
+  kind==="story"?{act:defAct(byId(curCamp())),order:all("story").length+1,links:[]}:{},
   kind==="character"?{race:"",cls:"Fighter",level:1,hp:10,maxHp:10,ac:12,speed:"30 ft",stats:{str:10,dex:10,con:10,int:10,wis:10,cha:10},slots:[]}:{},
   kind==="journal"?{jtype:"notes",body:"",created:Date.now()}:{},preset||{})}
  sheet={w,isNew:!ex,dirty:false};
@@ -464,7 +490,8 @@ function drawSheet(first){
   b+=`<label class="lbl" for="f-desc">The pitch</label>${para("desc","Description")}`;
  }
  if(k==="story"){
-  b+=`<span class="lbl">Act</span>${seg("act",ACTS.map(a=>[a,a,"var(--wax)"]))}`;
+  {const AC=actCamp(w.campaignIds),F=actFlat(AC);const opts=F.map(a=>[a.id,a.p?"↳ "+a.n:a.n,"var(--wax)"]);if(w.act&&!F.some(a=>a.id===w.act))opts.push([w.act,w.act,"var(--wax)"]);
+   b+=`<span class="lbl">Act</span><div class="actseg">${seg("act",opts)}</div>`}
   b+=`<label class="lbl" for="f-body">What happens</label>${para("body","Notes")}`;
   const pool=[...all("lore"),...all("quest")];
   b+=`<span class="lbl">Linked lore and quests</span>${pool.length?`<div class="togglechips">${pool.map(i=>`<button type="button" class="${(w.links||[]).includes(i.id)?"on":""}" data-link="${esc(i.id)}">${i.kind==="lore"?IC[i.category]||IC.Other:KIND_ICON[i.kind]}${esc(i.title)}</button>`).join("")}</div>`:`<div class="sub">Nothing to link yet.</div>`}`;
@@ -581,7 +608,23 @@ document.addEventListener("click",async e=>{
  if(d.act==="storyvis"&&curCamp()){(async()=>{if(state.example)await exitExample(false);const c=byId(curCamp());if(!c)return;const n=Object.assign({},c,{storyOpen:!c.storyOpen,updated:Date.now()});await putItem(n);toast(n.storyOpen?"Players can now see the Story":"Story hidden from players");render.keep=true;render()})();return}
  if(d.act==="backup"&&curCamp()){backupCamp(curCamp());return}
  if(d.act==="restore"){restoreCamp();return}
- if(d.act==="syncMove"){moveLocal();return}if(d.act==="syncBackup"){backupAll();return}if(d.act==="syncRetry"){location.reload();return}
+ if(d.act==="syncMove"){moveLocal();return}
+ if(d.acttab!==undefined){const c=curCamp();state.actTab=state.actTab||{};state.subTab=state.subTab||{};state.actTab[c]=d.acttab;state.subTab[c]="all";render.keep=true;render();return}
+ if(d.subtab!==undefined){const c=curCamp();state.subTab=state.subTab||{};state.subTab[c]=d.subtab;render.keep=true;render();return}
+ if(d.act==="actManage"){openActs();return}
+ if(d.act==="actAddTop"){const i=$("#f-newact");await actsChange(L=>{const nm=((i&&i.value)||"").trim().replace(/\s+/g," ").slice(0,40)||nextActName(L.map(a=>a.n));const o={id:"a"+uid(),n:nm,p:""};const tops=L.filter(a=>!a.p);const lt=tops[tops.length-1];if(lt&&lt.n==="Epilogue")L.splice(L.indexOf(lt),0,o);else L.push(o)});toast("Act added");return}
+ if(d.actsub!==undefined){await actsChange(L=>{const subs=L.filter(a=>a.p===d.actsub);const o={id:"a"+uid(),n:"Part "+(subs.length+1),p:d.actsub};const last=subs.length?L.indexOf(subs[subs.length-1]):L.findIndex(a=>a.id===d.actsub);L.splice(last+1,0,o)});toast("Sub-tab added. Rename it in the box");return}
+ if(d.actmv!==undefined){await actsChange(L=>{const a=L.find(x=>x.id===d.actmv);if(!a)return false;const sib=L.filter(x=>(x.p||"")===(a.p||""));const k=sib.indexOf(a),o=sib[k+(+d.d)];if(!o)return false;const i1=L.indexOf(a),i2=L.indexOf(o);L[i1]=o;L[i2]=a});return}
+ if(d.actrm!==undefined){const c=byId(curCamp());if(!c)return;const L0=actList(c);const kids=L0.filter(a=>a.p===d.actrm).map(a=>a.id);const ids=[d.actrm,...kids];const a0=L0.find(a=>a.id===d.actrm);
+  const chs=all("story").filter(x=>(x.campaignIds||[]).includes(c.id)&&ids.includes(x.act));
+  if(chs.length&&t.dataset.armed!=="1"){t.dataset.armed="1";t.textContent="Sure?";t.title=chs.length+" chapter"+(chs.length>1?"s":"")+(a0&&a0.p?" move up to the main act":" become Unsorted");toast(chs.length+" chapter"+(chs.length>1?"s":"")+(a0&&a0.p?" will move to the main act":" will be Unsorted")+". Tap again to delete");return}
+  if(L0.filter(a=>!a.p).length<=1&&!(a0&&a0.p)){toast("Keep at least one act");return}
+  if(state.example)await exitExample(false);
+  for(const x of chs)await putItem(Object.assign({},byId(x.id)||x,{act:a0&&a0.p?a0.p:"",updated:Date.now()}),{noUndo:true});
+  await actsChange(L=>{for(let i=L.length-1;i>=0;i--)if(ids.includes(L[i].id))L.splice(i,1)});return}
+ if(d.act==="actReset"){const c=byId(curCamp());if(!c)return;const bad=all("story").filter(x=>(x.campaignIds||[]).includes(c.id)&&x.act&&!ACTS.includes(x.act));
+  if(t.dataset.armed!=="1"){t.dataset.armed="1";t.textContent=bad.length?"Sure? "+bad.length+" chapters become Unsorted":"Sure?";return}
+  if(state.example)await exitExample(false);for(const x of bad)await putItem(Object.assign({},x,{act:"",updated:Date.now()}),{noUndo:true});await saveActs(c,null);render.keep=true;render();openActs();return}if(d.act==="syncBackup"){backupAll();return}if(d.act==="syncRetry"){location.reload();return}
  if(d.act==="leave"&&curCamp()){if(t.dataset.armed!=="1"){t.dataset.armed="1";t.textContent="Tap again to leave";return}const c=byId(curCamp());if(!c)return;const o=JSON.parse(JSON.stringify(c));o.players=(o.players||[]).filter(x=>x!==state.me);await putItem(o);state.filter="all";render();toast("You left "+o.title);return}
  if(d.tab){go(d.tab);return}
  if(d.new){if(d.new==="character"&&window.CodexSheet){window.CodexSheet.create();return}openSheet(d.new);return}
@@ -704,6 +747,8 @@ function applyTheme(id,anim){const t=THEMES.find(x=>x.id===id)||THEMES[0];const 
 function openThemes(){if(sheet)return;bundle=null;
  $("#sheetRoot").innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Themes" style="--kc:var(--gold)"><div class="s-top"><span class="s-kind">THEMES</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="themes">${THEMES.map((t,i)=>`<button type="button" class="tcard${t.id===state.theme?" on":""}" style="--i:${i}" data-theme="${t.id}"><div class="tprev" style="background:${t.v.parch}"><div class="tb" style="background:${t.v.leather};border-bottom:2px solid ${t.v.gold}"></div><div class="tc2" style="background:${t.v.card};border-color:${t.v.line}"><span class="dot" style="background:${t.v.green}"></span><span class="dot" style="background:${t.v.gold}"></span><span class="dot" style="background:${t.v.wax}"></span><span class="ln2" style="background:${t.v.ink}"></span></div></div><div class="tname"><span>${t.name}</span>${t.id===state.theme?"✓":""}</div></button>`).join("")}</div></div></div>`}
 try{applyTheme(localStorage.getItem(LKEY+"-theme")||"parchment")}catch(e){applyTheme("parchment")}
+document.addEventListener("change",e=>{const id=e.target&&e.target.dataset&&e.target.dataset.actname;if(id===undefined)return;const v=e.target.value.trim().replace(/\s+/g," ").slice(0,40);if(!v){openActs();return}actsChange(L=>{const a=L.find(x=>x.id===id);if(!a||a.n===v)return false;a.n=v})});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target)return;if(e.target.dataset&&e.target.dataset.actname!==undefined){e.preventDefault();e.target.blur()}else if(e.target.id==="f-newact"){e.preventDefault();const b=document.querySelector("[data-act=actAddTop]");if(b)b.click()}});
 $("#themeBtn").addEventListener("click",openThemes);$("#sync").addEventListener("click",openSync);$("#undoBtn").addEventListener("click",()=>undoStep(false));$("#redoBtn").addEventListener("click",()=>undoStep(true));
 window.Codex={rich,plain,goLink,state,all,byId,putItem,delItem,recordUndo,undo:()=>undoStep(false),esc,uid,toast,exitExample,curCamp,CLASS_COL,render,LKEY,pname,STATS,mod,canEditItem,canCreate,quick,myName:()=>{const c=all("character").find(x=>x.createdBy===state.me&&(x.campaignIds||[]).includes(curCamp()));return state.role==="dm"?"DM":(c?c.title:pname(state.me))},onMapReady:()=>{if(state.tab==="map"&&state.filter!=="all"){render.keep=true;render()}}};
 if(!state.role)showStart();
