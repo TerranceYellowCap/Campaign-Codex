@@ -52,7 +52,7 @@
   Artificer: "#7a5a3a"
  };
  const STATS = [ [ "str", "STR" ], [ "dex", "DEX" ], [ "con", "CON" ], [ "int", "INT" ], [ "wis", "WIS" ], [ "cha", "CHA" ] ];
- const JTYPES = [ [ "notes", "Session notes", "#34466e" ], [ "theory", "Theory", "#5b4a8a" ], [ "npc", "NPC met", "#2f5a43" ], [ "clue", "Clue", "#a2741f" ], [ "loot", "Loot", "#9c2f2a" ] ];
+ const JTYPES = [ [ "notes", "Session notes", "#34466e" ], [ "theory", "Theory", "#5b4a8a" ], [ "npc", "NPC met", "#2f5a43" ], [ "clue", "Clue", "#a2741f" ], [ "loot", "Loot", "#9c2f2a" ], [ "lore", "Lore", "#6b4a8a" ] ];
  const mod = s => {
   const m = Math.floor(((+s || 10) - 10) / 2);
   return (m >= 0 ? "+" : "") + m;
@@ -981,7 +981,7 @@
   return storyShut() ? TABS.filter(t => t[0] !== "story") : TABS;
  }
  function renderTabs() {
-  $("#tabs").innerHTML = tabs().map(([id, l]) => `<button role="tab" id="tab-${id}" aria-selected="${id === state.tab}" data-tab="${id}">${IC[id]}${l}</button>`).join("");
+  $("#tabs").innerHTML = tabs().map(([id, l]) => `<button role="tab" id="tab-${id}" aria-selected="${id === state.tab}" data-tab="${id}">${IC[id]}${id === "map" && state.role !== "dm" ? "Game" : l}</button>`).join("");
  }
  const curCamp = () => state.filter !== "all" ? state.filter : null;
  function renderFilter() {
@@ -1465,6 +1465,16 @@
    return `<div class="rgrp${f ? " fold" : ""}" style="--ic:${IS.col(g.isl.color)}"><button class="rgh" data-islt="${esc(g.isl.id)}" aria-expanded="${!f}"><span class="rgc">▾</span><i></i><b>${esc(g.isl.title)}</b><small>${n} route${n > 1 ? "s" : ""}</small></button>${f ? "" : routeTree(rs, g.items)}</div>`;
   }).join("");
  }
+ const COLK = "campaign-codex-collapsed";
+ let colSet = new Set;
+ try {
+  colSet = new Set(JSON.parse(localStorage.getItem(COLK) || "[]"));
+ } catch (e) {}
+ function colSave() {
+  try {
+   localStorage.setItem(COLK, JSON.stringify([ ...colSet ]));
+  } catch (e) {}
+ }
  function viewStory() {
   if (storyShut()) return `<div class="empty">The DM is keeping the story under wraps for now.</div>`;
   const xsAll = all("story").filter(inFilter).filter(i => matchQ(i, "story")).sort(storySort);
@@ -1492,7 +1502,10 @@
    const c = byId(curCamp());
    if (dm && c) h += `<div class="storyvis${c.storyOpen ? " open" : ""}"><span>${c.storyOpen ? "👁 Players can see the Story tab" : "🔒 Story is hidden from players"}</span>${state.canWrite ? `<button class="btn ${c.storyOpen ? "ghost" : ""} sm" data-act="storyvis">${c.storyOpen ? "Hide it" : "Show to players"}</button>` : ""}</div>`;
   }
-  if (dm && state.canWrite && rs.length) h += `<div class="rgbar"><button class="btn ghost sm" data-islman="route">⧉ Branch groups</button></div>`;
+  if (dm && (xs.length > 1 || state.canWrite && rs.length)) {
+   const allCol = xs.length > 0 && xs.every(x => colSet.has(x.id));
+   h += `<div class="rgbar">${xs.length > 1 ? `<button class="btn ghost sm" data-chcolall="${allCol ? "open" : "shut"}">${allCol ? "▾ Expand all" : "▸ Collapse all"}</button>` : ""}${state.canWrite && rs.length ? `<button class="btn ghost sm" data-islman="route">⧉ Branch groups</button>` : ""}</div>`;
+  }
   h += tabs + search("story", "Search chapters");
   if (AC && cur !== "all" && !xs.length) return h + `<div class="empty">No chapters in ${esc(actName(AC, sub !== "all" ? sub : cur))} yet.${canCreate("story") ? ` Tap <b>+ Chapter</b> to add one here.` : ""}</div>`;
   if (!xs.length && !rs.length) return h + `<div class="empty">No chapters yet.</div>`;
@@ -1509,8 +1522,10 @@
    const ls = (s.links || []).map(byId).filter(x => x && (!x.secret || state.isDM) && x.kind !== "route");
    const roots = rs.filter(r => r.chapterId === s.id && isRoot(r));
    const cnt = rs.filter(r => r.chapterId === s.id).length;
-   h += `<div class="chap pop" style="--i:${i}" data-n="${roman(i + 1)}" data-open="${esc(s.id)}" tabindex="0"><h3>${esc(s.title)} ${secretSeal(s)}</h3>${s.body ? `<p>${rich(s.body)}</p>` : ""}${ls.length ? `<div class="links">${ls.map(kindChip).join("")}</div>` : ""}${dm && canCreate("route") ? `<div class="links"><button class="btn ghost sm" data-addroute="${esc(s.id)}">⑂ Add a route</button>${cnt ? `<span class="chip">${cnt} route${cnt > 1 ? "s" : ""}</span>` : ""}</div>` : ""}</div>`;
-   if (roots.length) h += `<div class="chroutes">${routeGroups(rs, roots)}</div>`;
+   const col = dm && colSet.has(s.id);
+   const tg = dm ? `<button type="button" class="chcol" data-chcol="${esc(s.id)}" aria-label="${col ? "Expand chapter" : "Collapse chapter"}" aria-expanded="${!col}">▾</button>` : "";
+   h += `<div class="chap pop${col ? " col" : ""}" style="--i:${i}" data-n="${roman(i + 1)}" data-open="${esc(s.id)}" tabindex="0"><h3>${tg}<span class="chT">${esc(s.title)}</span> ${secretSeal(s)}${col && (cnt || ls.length) ? `<span class="chip sm chn">${[ cnt ? cnt + " route" + (cnt > 1 ? "s" : "") : "", ls.length ? ls.length + " link" + (ls.length > 1 ? "s" : "") : "" ].filter(Boolean).join(" · ")}</span>` : ""}</h3>${col ? "" : `${s.body ? `<p>${rich(s.body)}</p>` : ""}${ls.length ? `<div class="links">${ls.map(kindChip).join("")}</div>` : ""}${dm && canCreate("route") ? `<div class="links"><button class="btn ghost sm" data-addroute="${esc(s.id)}">⑂ Add a route</button>${cnt ? `<span class="chip">${cnt} route${cnt > 1 ? "s" : ""}</span>` : ""}</div>` : ""}`}</div>`;
+   if (roots.length && !col) h += `<div class="chroutes">${routeGroups(rs, roots)}</div>`;
   });
   h += `</div>`;
   const allCh = new Set(all("story").map(x => x.id));
@@ -1581,7 +1596,7 @@
   return h + `<div class="chars">${xs.map(charCard).join("")}</div>`;
  }
  function viewJournal() {
-  const xs = all("journal").filter(inFilter).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const xs = all("journal").filter(inFilter).filter(j => j.jtype !== "ask").sort((a, b) => (b.created || 0) - (a.created || 0));
   let h = canCreate("journal") ? `<div class="ph" style="margin-bottom:12px"><span style="flex:1;color:var(--muted);font-style:italic">Anyone in the party can write here.</span><button class="btn" data-new="journal">+ Entry</button></div>` : "";
   if (!xs.length) return h + `<div class="empty">No journal entries yet.</div>`;
   return h + `<div class="journal">${xs.map((j, i) => {
@@ -2403,6 +2418,21 @@
      };
     });
    });
+   return;
+  }
+  if (d.chcol) {
+   e.stopPropagation();
+   colSet.has(d.chcol) ? colSet.delete(d.chcol) : colSet.add(d.chcol);
+   colSave();
+   render();
+   return;
+  }
+  if (d.chcolall) {
+   e.stopPropagation();
+   const ids = all("story").filter(inFilter).filter(i => matchQ(i, "story")).map(i => i.id);
+   ids.forEach(id => d.chcolall === "shut" ? colSet.add(id) : colSet.delete(id));
+   colSave();
+   render();
    return;
   }
   if (d.addroute) {

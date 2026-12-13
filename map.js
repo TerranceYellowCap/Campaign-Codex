@@ -107,6 +107,18 @@
   lightning: PR_("storm", "Lightning Bolt", "beam", "#ffffff", "#7ab8ff", 30, 3, 800, 5, 1, 0, "gsf"),
   shockinggrasp: PR_("storm", "Shocking Grasp", "burst", "#ffffff", "#7ab8ff", 40, 3, 700, 6, .7, 0, "gf"),
   calllightning: PR_("storm", "Call Lightning", "column", "#ffffff", "#6aa8ff", 60, 4, 1100, 7, .8, 0, "gsfr"),
+  arcorb: PR_("arcane", "Arcane Orb", "orb", "#f3e2ff", "#9b5bff", 110, 6, 1900, 7, 2.2, 0, "gsfr"),
+  arcray: PR_("arcane", "Arcane Ray", "ray", "#f6ecff", "#9b5bff", 40, 6, 1900, 5, 1, 0, "g"),
+  arcdet: PR_("arcane", "Arcane Detonation", "nuke", "#efe0ff", "#7a3cff", 120, 6, 2300, 8, 2.5, .6, "gsf"),
+  fireorb: PR_("fire", "Fire Orb", "orb", "#fff2b8", "#ff5a00", 120, 6, 1900, 7, 2.2, -.2, "gsfr"),
+  infbeam: PR_("fire", "Inferno Beam", "ray", "#fff3c4", "#ff5a1f", 40, 7, 1900, 5, 1, 0, "g"),
+  bigboom: PR_("fire", "Big Explosion", "nuke", "#fff2c0", "#ff5a00", 140, 6, 2500, 9, 3, .9, "gsf"),
+  holyorb: PR_("radiant", "Holy Orb", "orb", "#fffbe6", "#ffcf4d", 100, 6, 1900, 6, 2, -.3, "gsfr"),
+  sunbeam: PR_("radiant", "Sunbeam", "ray", "#fffbe0", "#ffd34d", 40, 8, 2e3, 4, 1, 0, "gf"),
+  voidorb: PR_("necro", "Void Orb", "orb", "#d6b0ff", "#6a1fb0", 110, 6, 1900, 6, 2.2, .2, "gsr"),
+  disint: PR_("poison", "Disintegrate", "ray", "#efffe6", "#3dff6a", 40, 5, 1700, 5, 1, 0, "gf"),
+  frostray: PR_("cold", "Frost Beam", "ray", "#ffffff", "#7fd2ff", 40, 6, 1800, 4, 1, .2, "g"),
+  bigboom2: PR_("misc", "Big Explosion", "nuke", "#fff2c0", "#ff5a00", 140, 6, 2500, 9, 3, .9, "gsf"),
   thunder: PR_("storm", "Thunderwave", "ring", "#e6f0ff", "#5a7bd6", 40, 3, 1e3, 5, 2.5, 0, "gsr"),
   shatter: PR_("storm", "Shatter", "burst", "#f0f4ff", "#9aa8d6", 80, 4, 1e3, 7, 1.8, 1.2, "gsr"),
   guidingbolt: PR_("radiant", "Guiding Bolt", "projectile", "#ffffff", "#ffd34d", 50, 5, 1200, 7, 1, -.2, "gfr"),
@@ -357,8 +369,8 @@
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) tile(x, i + 3, j + 5, k, i * PR, j * PR);
   return tileURLs[k] = c.toDataURL();
  }
- const SHAPES = [ [ "burst", "Burst" ], [ "projectile", "Projectile" ], [ "beam", "Beam" ], [ "cone", "Cone" ], [ "ring", "Ring" ], [ "rise", "Rise" ], [ "rain", "Rain" ], [ "column", "Column" ], [ "orbit", "Orbit" ] ];
- const TWO = sh => sh === "projectile" || sh === "beam" || sh === "cone";
+ const SHAPES = [ [ "burst", "Burst" ], [ "projectile", "Projectile" ], [ "orb", "Big orb" ], [ "beam", "Beam" ], [ "ray", "Solid ray" ], [ "cone", "Cone" ], [ "ring", "Ring" ], [ "rise", "Rise" ], [ "rain", "Rain" ], [ "column", "Column" ], [ "orbit", "Orbit" ], [ "nuke", "Explosion" ] ];
+ const TWO = sh => sh === "projectile" || sh === "beam" || sh === "cone" || sh === "orb" || sh === "ray";
  const AOE_COLS = [ "#e0662e", "#5fb3a6", "#8a7bff", "#d9a845", "#c4473d", "#e8e8e8" ];
  const TOK_COLS = [ "#9c2f2a", "#2f5a43", "#34466e", "#5b4a8a", "#6b4a26", "#3c3c3c", "#b8862b", "#2f6a6a" ];
  const M = {
@@ -542,6 +554,7 @@
   if (world) world.style.transform = `translate(${M.v.x}px,${M.v.y}px) scale(${M.v.s})`;
   if (eng) eng.kick();
   ltKick();
+  ambKick();
  }
  function zoomAt(f, cx, cy) {
   M.touched = true;
@@ -839,6 +852,194 @@
     }
     ctx.globalAlpha = 1;
     ringDraw(to, pr * 1.5);
+   } else if (p.shape === "orb") {
+    const OR = Math.max(10, R * .32), ang0 = Math.atan2(to.y - f.y, to.x - f.x);
+    const orbAt = (pt, rad, al) => {
+     const s = this.toScr(pt), rr = rad * sc;
+     const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rr * 2.4);
+     g.addColorStop(0, `rgba(255,255,255,${al})`);
+     g.addColorStop(.18, p.c1);
+     g.addColorStop(.42, p.c2);
+     g.addColorStop(1, "rgba(0,0,0,0)");
+     ctx.globalAlpha = al;
+     ctx.fillStyle = g;
+     ctx.beginPath();
+     ctx.arc(s.x, s.y, rr * 2.4, 0, 6.283);
+     ctx.fill();
+     ctx.strokeStyle = p.c1;
+     ctx.lineWidth = Math.max(1, 1.5 * sc);
+     for (let i = 0; i < 3; i++) {
+      const a0 = t / 260 * (i % 2 ? -1 : 1) + i * 2.1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, rr * (1.05 + i * .18), a0, a0 + 2.2);
+      ctx.stroke();
+     }
+     ctx.globalAlpha = 1;
+    };
+    if (pr < .3) {
+     const k = pr / .3;
+     orbAt(f, OR * (.25 + .75 * k), .5 + .5 * k);
+     for (let i = 0; i < cnt / 25; i++) {
+      const a = Math.random() * 6.283, d = OR * 3.2;
+      this.ps.push({
+       x: f.x + Math.cos(a) * d,
+       y: f.y + Math.sin(a) * d,
+       vx: -Math.cos(a) * d * 2.6,
+       vy: -Math.sin(a) * d * 2.6,
+       age: 0,
+       life: 360,
+       size: p.size * .5,
+       col: Math.random() < .5 ? p.c1 : p.c2,
+       glyph: p.glyph,
+       g: 0,
+       glow: p.glow
+      });
+     }
+    } else if (pr < .52) {
+     const k = (pr - .3) / .22, e2 = k * k * (3 - 2 * k), hx = f.x + (to.x - f.x) * e2, hy = f.y + (to.y - f.y) * e2;
+     orbAt({
+      x: hx,
+      y: hy
+     }, OR, 1);
+     for (let i = 0; i < cnt / 12; i++) this.spawn(hx + (Math.random() - .5) * OR, hy + (Math.random() - .5) * OR, ang0 + Math.PI + (Math.random() - .5) * 1.2, v * .25 * Math.random(), p, p.dur * .22);
+    } else {
+     if (!e.done.b) {
+      e.done.b = 1;
+      for (let i = 0; i < cnt * 1.6; i++) this.spawn(to.x, to.y, Math.random() * 6.283, v * (.4 + Math.random() * 1.4), p, p.dur * (.25 + Math.random() * .3));
+      if (p.shake) {
+       shake();
+       setTimeout(shake, 160);
+      }
+      if (p.flash) flash(p.c1);
+     }
+     const k = (pr - .52) / .48, s = this.toScr(to), rr = R * sc * (.5 + 1.2 * (1 - Math.pow(1 - k, 3)));
+     const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rr);
+     g.addColorStop(0, `rgba(255,255,255,${Math.max(0, 1 - k * 1.1)})`);
+     g.addColorStop(.35, p.c1);
+     g.addColorStop(.7, p.c2);
+     g.addColorStop(1, "rgba(0,0,0,0)");
+     ctx.globalAlpha = Math.max(0, 1 - k * k);
+     ctx.fillStyle = g;
+     ctx.beginPath();
+     ctx.arc(s.x, s.y, rr, 0, 6.283);
+     ctx.fill();
+     ctx.globalAlpha = 1;
+     ringDraw(to, k * 1.3);
+     ringDraw(to, k * 1.3 - .25);
+    }
+   } else if (p.shape === "ray") {
+    const a = this.toScr(f), b = this.toScr(to), k = pr < .12 ? pr / .12 : pr > .8 ? Math.max(0, (1 - pr) / .2) : 1;
+    if (k > 0) {
+     const W = Math.max(3, p.size * 1.7 * sc) * k * (1 + .14 * Math.sin(t / 45) + .06 * Math.sin(t / 17));
+     ctx.lineCap = "round";
+     const L = [ [ W * 3.4, p.c2, .22 ], [ W * 2, p.c2, .45 ], [ W, p.c1, .95 ], [ W * .38, "#ffffff", 1 ] ];
+     for (const [lw, col, al] of L) {
+      ctx.globalAlpha = al;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+     }
+     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+     ctx.globalAlpha = .55 * k;
+     ctx.strokeStyle = "#ffffff";
+     ctx.lineWidth = Math.max(1, W * .22);
+     const off = t / 4 % 40;
+     for (let d = off; d < len; d += 40) {
+      ctx.beginPath();
+      ctx.moveTo(a.x + ux * d - uy * W * .5, a.y + uy * d + ux * W * .5);
+      ctx.lineTo(a.x + ux * (d + 14), a.y + uy * (d + 14));
+      ctx.stroke();
+     }
+     for (const [pt, rad] of [ [ a, W * 1.6 ], [ b, W * 2.4 ] ]) {
+      const g = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, rad);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(.4, p.c1);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = k;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, rad, 0, 6.283);
+      ctx.fill();
+     }
+     ctx.globalAlpha = 1;
+     ctx.lineCap = "butt";
+     const ang = Math.atan2(to.y - f.y, to.x - f.x);
+     for (let i = 0; i < cnt / 12; i++) this.spawn(to.x, to.y, ang + Math.PI + (Math.random() - .5) * 2.4, v * (.3 + Math.random()), p, p.dur * .2);
+    }
+   } else if (p.shape === "nuke") {
+    const s = this.toScr(to);
+    if (!e.done.b) {
+     e.done.b = 1;
+     for (let i = 0; i < cnt; i++) this.spawn(to.x, to.y, Math.random() * 6.283, v * (.5 + Math.random() * 1.5), p, p.dur * (.3 + Math.random() * .4));
+     e.smoke = [];
+     for (let i = 0; i < 26; i++) {
+      const a = Math.random() * 6.283, d = Math.random() * R * .7;
+      e.smoke.push({
+       x: to.x + Math.cos(a) * d,
+       y: to.y + Math.sin(a) * d,
+       vx: Math.cos(a) * 18,
+       vy: Math.sin(a) * 18 - 22 - Math.random() * 25,
+       r: R * (.25 + Math.random() * .3),
+       d: Math.random() * .25
+      });
+     }
+     if (p.shake) {
+      shake();
+      setTimeout(shake, 200);
+      setTimeout(shake, 420);
+     }
+     if (p.flash) {
+      flash("#ffffff");
+      setTimeout(() => flash(p.c1), 120);
+     }
+    }
+    const fk = Math.min(1, pr / .3), fr = R * sc * (.3 + 1.1 * (1 - Math.pow(1 - fk, 3))), fa = pr < .3 ? 1 : Math.max(0, 1 - (pr - .3) / .45);
+    if (fa > 0) {
+     const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, fr);
+     g.addColorStop(0, "#ffffff");
+     g.addColorStop(.25, p.c1);
+     g.addColorStop(.6, p.c2);
+     g.addColorStop(1, "rgba(0,0,0,0)");
+     ctx.globalAlpha = fa;
+     ctx.fillStyle = g;
+     ctx.beginPath();
+     ctx.arc(s.x, s.y, fr, 0, 6.283);
+     ctx.fill();
+     ctx.globalAlpha = 1;
+    }
+    for (let i = 0; i < 3; i++) {
+     const k = pr * 1.6 - i * .12;
+     if (k <= 0 || k >= 1) continue;
+     ctx.strokeStyle = i ? p.c2 : "#ffffff";
+     ctx.globalAlpha = (1 - k) * .9;
+     ctx.lineWidth = Math.max(1, (9 - i * 3) * (1 - k) * sc);
+     ctx.beginPath();
+     ctx.ellipse(s.x, s.y, R * 2.4 * sc * k, R * 2.4 * sc * k * .92, 0, 0, 6.283);
+     ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (e.smoke && pr > .12) {
+     ctx.globalCompositeOperation = "source-over";
+     const dt2 = dt;
+     for (const q of e.smoke) {
+      if (pr < .12 + q.d) continue;
+      q.x += q.vx * dt2;
+      q.y += q.vy * dt2;
+      q.r *= 1 + .25 * dt2;
+      const sp = this.toScr(q), al = Math.min(1, (pr - .12 - q.d) * 4) * Math.max(0, 1 - pr) * .55;
+      const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, q.r * sc);
+      g.addColorStop(0, `rgba(48,40,36,${al})`);
+      g.addColorStop(1, "rgba(48,40,36,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, q.r * sc, 0, 6.283);
+      ctx.fill();
+     }
+     ctx.globalCompositeOperation = "lighter";
+    }
    } else if (p.shape === "slash") {
     if (pr < .6) {
      const s = this.toScr(to), k = pr / .6;
@@ -859,7 +1060,7 @@
      ctx.shadowBlur = 0;
     }
    }
-   if (e.p.shape !== "projectile" && e.p.shape !== "rain" && e.p.shape !== "slash" && !e.done.fx && pr > (e.p.shape === "column" ? .1 : 0)) {
+   if (e.p.shape !== "projectile" && e.p.shape !== "rain" && e.p.shape !== "slash" && e.p.shape !== "orb" && e.p.shape !== "nuke" && !e.done.fx && pr > (e.p.shape === "column" ? .1 : 0)) {
     e.done.fx = 1;
     if (p.shake) shake();
     if (p.flash) flash(p.c1);
@@ -1487,7 +1688,7 @@
  function build() {
   root = document.createElement("div");
   root.className = "mapwrap";
-  root.innerHTML = `<div class="mbar" id="mBar"></div>\n <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mterr mpropshi" id="mPropsHi"></canvas><canvas class="mfog" id="mFog"></canvas></div>\n <canvas class="mwx mlit" id="mLit"></canvas><canvas class="mwx" id="mWx"></canvas><canvas class="mfx" id="mFx"></canvas><div class="mhint" id="mHint" hidden></div><div class="mtl" id="mTL"><div class="miniw" id="mIni" hidden></div><div class="mev" id="mEv" hidden></div></div><div class="mpend" id="mPend"></div>\n <div class="mzoom"><button data-m="zin" aria-label="Zoom in">${I.plus}</button><button data-m="zout" aria-label="Zoom out">${I.minus}</button><button data-m="fit" aria-label="Fit map">${I.fit}</button></div>\n <div class="mempty" id="mEmpty" hidden></div></div>\n <div class="mdock"><div class="mpanel" id="mPanel"></div><div class="msub" id="mSub"></div></div><div class="mtools" id="mTools"></div><div class="mdrawer" id="mDrawer" hidden></div><div id="mSheet"></div>\n <input type="file" id="mFile" accept="image/*" hidden>`;
+  root.innerHTML = `<div class="mbar" id="mBar"></div>\n <div class="mstage" id="mStage"><div class="mworld" id="mWorld"><div class="mfloor" id="mFloor"></div><div class="mbg" id="mBg"></div><canvas class="mterr" id="mTerr"></canvas><canvas class="mterr" id="mTerrLive"></canvas><canvas class="mpaint" id="mPaint"></canvas><svg class="mink" id="mInk"></svg><div class="mgrid" id="mGrid"></div><canvas class="mterr" id="mProps"></canvas><div class="mtsel" id="mTsel" hidden></div><svg class="maoe" id="mAoe"></svg><div class="mels" id="mEls"></div><canvas class="mamb" id="mAmb"></canvas><svg class="mov" id="mOv"></svg><div class="mtoks" id="mToks"></div><canvas class="mterr mpropshi" id="mPropsHi"></canvas><canvas class="mfog" id="mFog"></canvas></div>\n <canvas class="mwx mlit" id="mLit"></canvas><canvas class="mwx" id="mWx"></canvas><canvas class="mfx" id="mFx"></canvas><div class="mhint" id="mHint" hidden></div><div class="mtl" id="mTL"><div class="miniw" id="mIni" hidden></div><div class="mev" id="mEv" hidden></div></div><div class="mpend" id="mPend"></div>\n <div class="mzoom"><button data-m="zin" aria-label="Zoom in">${I.plus}</button><button data-m="zout" aria-label="Zoom out">${I.minus}</button><button data-m="fit" aria-label="Fit map">${I.fit}</button></div>\n <div class="mempty" id="mEmpty" hidden></div></div>\n <div class="mdock"><div class="mpanel" id="mPanel"></div><div class="msub" id="mSub"></div></div><div class="mtools" id="mTools"></div><div class="mdrawer" id="mDrawer" hidden></div><div id="mSheet"></div>\n <input type="file" id="mFile" accept="image/*" hidden>`;
   stage = root.querySelector("#mStage");
   world = root.querySelector("#mWorld");
   cv = root.querySelector("#mFx");
@@ -1547,6 +1748,7 @@
   if (!host) return;
   if (!root) build();
   host.appendChild(root);
+  if (window.CodexGame) window.CodexGame.attach(root);
   draw();
   const m = map();
   if (m && !M.fitted[m.id]) {
@@ -1613,12 +1815,14 @@
   drawEv(m);
   M.drawnOnce = true;
   ltKick();
+  ambKick();
   drawOv(m);
   drawTools();
   drawSub();
   drawPanel(m);
   drawPend(m);
   applyView();
+  if (window.CodexGame) window.CodexGame.refresh();
  }
  function drawBar(m) {
   const ms = maps();
@@ -1928,7 +2132,8 @@
   if (M.tool === "fx") {
    const cat = M.fxCat || "fire";
    const mine = anims();
-   h = `<div class="fxwrap"><div class="fxrow">${(mine.length ? [ [ "mine", "Mine" ] ] : []).concat(FXCATS).map(([k, l]) => `<button class="msc sm${cat === k ? " on" : ""}" data-m="fxcat" data-v="${k}">${l}</button>`).join("")}</div><div class="fxrow">${cat === "mine" ? mine.map(a => `<button class="msc${M.fxKey === a.id ? " on" : ""}" data-m="fxkey" data-v="${esc(a.id)}"><i class="fxdot" style="background:linear-gradient(135deg,${esc(a.c1)},${esc(a.c2)})"></i>${esc(a.title)}</button>`).join("") : Object.entries(PRESETS).filter(([, o]) => o.cat === cat).map(([k, o]) => `<button class="msc${M.fxKey === k ? " on" : ""}" data-m="fxkey" data-v="${k}"><i class="fxdot" style="background:linear-gradient(135deg,${o.c1},${o.c2})"></i>${o.name}</button>`).join("")}</div></div>`;
+   const lastCat = dm() && C.state.canWrite ? [ [ "lasting", "✦ Lasting" ] ] : [];
+   h = `<div class="fxwrap"><div class="fxrow">${lastCat.concat(mine.length ? [ [ "mine", "Mine" ] ] : []).concat(FXCATS).map(([k, l]) => `<button class="msc sm${cat === k ? " on" : ""}" data-m="fxcat" data-v="${k}">${l}</button>`).join("")}</div><div class="fxrow">${cat === "lasting" ? ambSub() : cat === "mine" ? mine.map(a => `<button class="msc${M.fxKey === a.id ? " on" : ""}" data-m="fxkey" data-v="${esc(a.id)}"><i class="fxdot" style="background:linear-gradient(135deg,${esc(a.c1)},${esc(a.c2)})"></i>${esc(a.title)}</button>`).join("") : Object.entries(PRESETS).filter(([, o]) => o.cat === cat).map(([k, o]) => `<button class="msc${M.fxKey === k ? " on" : ""}" data-m="fxkey" data-v="${k}"><i class="fxdot" style="background:linear-gradient(135deg,${o.c1},${o.c2})"></i>${o.name}</button>`).join("")}</div></div>`;
   }
   if (false) h = Object.entries(PRESETS).map(([k, o]) => `<button class="msc${M.fxKey === k ? " on" : ""}" data-m="fxkey" data-v="${k}"><i class="fxdot" style="background:linear-gradient(135deg,${o.c1},${o.c2})"></i>${o.name}</button>`).join("") + anims().map(a => `<button class="msc${M.fxKey === a.id ? " on" : ""}" data-m="fxkey" data-v="${esc(a.id)}"><i class="fxdot" style="background:linear-gradient(135deg,${esc(a.c1)},${esc(a.c2)})"></i>${esc(a.title)}</button>`).join("");
   if (M.tool === "terrain") h = terrSub();
@@ -1964,7 +2169,7 @@
   }
   const hint = root.querySelector("#mHint");
   const H = {
-   terrain: (M.tMode || "paint") === "props" ? M.tArm ? "Tap to place · tap a prop to edit it" : "Pick a prop, or tap one to edit it" : {
+   terrain: (M.tMode || "paint") === "props" ? M.tBox ? "Drag a box over props to select them · tap a prop to add or drop it" : M.tArm ? "Tap to place · tap a prop to edit it" : "Pick a prop, or tap one to edit it" : {
     line: "Drag to draw a straight line",
     cells: "Tap or drag over squares",
     box: "Drag to make a box",
@@ -1976,7 +2181,7 @@
    place: "Tap a square to place it",
    gold: "Tap a token to give gold",
    light: "Tap empty ground to add a light · tap a prop or light to change it",
-   fx: M.pick ? "Now tap the target" : "Tap where it starts (or a token)",
+   fx: M.fxCat === "lasting" ? "Tap the map to place it · it stays until you remove it" : M.pick ? "Now tap the target" : "Tap where it starts (or a token)",
    attack: M.pick ? "Now tap the target" : "Tap the attacker",
    fog: map() && map().fog && map().fog.on ? M.fogMode === "reveal" ? "Drag to reveal · two fingers to move" : "Drag to hide · two fingers to move" : ""
   };
@@ -1993,6 +2198,16 @@
   let h = "";
   const s = M.sel;
   const D = dm() && C.state.canWrite;
+  if (M.tool === "fx" && M.fxCat === "lasting" && D) {
+   h = ambPanel(m);
+   if (el.dataset.h !== h) {
+    el.classList.toggle("fresh", el.hidden || !el.innerHTML);
+    el.dataset.h = h;
+    el.innerHTML = h;
+   }
+   el.hidden = !h;
+   return;
+  }
   if (M.tool === "light" && D) {
    const le = M.lsel && M.lsel.startsWith("e:") && (m.elements || []).find(x => "e:" + x.id === M.lsel);
    const q = !le && M.lsel && (terrOf(m).p || []).find(x => x.id === M.lsel);
@@ -2156,6 +2371,18 @@
    aoe: aoeEl && aoeEl.getAttribute("data-aoe")
   };
   const D = dm() && C.state.canWrite;
+  if (M.tool === "fx" && M.fxCat === "lasting" && D) {
+   const a = ambHit(m, w);
+   if (a) {
+    G.type = "ambdrag";
+    G.amb = a.id;
+    G.off = {
+     x: w.x - a.x,
+     y: w.y - a.y
+    };
+    return;
+   }
+  }
   if (M.tool === "move" || M.tool === "light" && G.el && D && ((m.elements || []).find(x => x.id === G.el) || {}).type === "light") {
    const t = G.tok && (m.tokens || []).find(x => x.id === G.tok);
    if (t && canDrag(t) && C.state.canWrite) {
@@ -2275,6 +2502,16 @@
   if (!G.moved && Math.hypot(dx, dy) > 6) G.moved = true;
   if (!G.moved) return;
   const w = toWorld(e.clientX, e.clientY);
+  if (G.type === "ambdrag") {
+   const a = ambList(m).find(x => x.id === G.amb);
+   if (a) {
+    a.x = Math.round(w.x - G.off.x);
+    a.y = Math.round(w.y - G.off.y);
+    G.pos = [ a.x, a.y ];
+    if (AM.st[a.id]) AM.st[a.id].ff = null;
+   }
+   return;
+  }
   if (G.type === "pan") {
    M.touched = true;
    M.v.x = G.vx + dx;
@@ -2357,6 +2594,21 @@
      id: g.tok
     });
    }
+   return;
+  }
+  if (g.type === "ambdrag") {
+   if (g.moved && g.pos) {
+    const [px, py] = g.pos;
+    edit(mm => {
+     const a = (mm.amb || []).find(x => x.id === g.amb);
+     if (a) {
+      a.x = px;
+      a.y = py;
+     }
+    }, true);
+   }
+   M.ambSel = g.amb;
+   drawPanel(m);
    return;
   }
   if (g.type === "eldrag") {
@@ -2525,6 +2777,28 @@
    }, true);
    return;
   }
+  if (M.tool === "fx" && M.fxCat === "lasting" && D) {
+   if (w.x < 0 || w.y < 0 || w.x > m.cols * CELL || w.y > m.rows * CELL) return;
+   if (M.ambSel) {
+    M.ambSel = null;
+    drawPanel(m);
+    return;
+   }
+   const k = AMBS[M.ambKey] ? M.ambKey : "fire";
+   const o = {
+    id: uid(),
+    k: k,
+    x: Math.round(w.x),
+    y: Math.round(w.y),
+    s: 1
+   };
+   M.ambSel = o.id;
+   edit(mm => {
+    mm.amb = (mm.amb || []).concat([ o ]);
+   }, true);
+   ambKick();
+   return;
+  }
   if (M.tool === "fx") {
    const t = g.tok && (m.tokens || []).find(x => x.id === g.tok);
    const pt = t ? tokCenter(t) : {
@@ -2651,6 +2925,17 @@
     c: /^#[0-9a-f]{6}$/i.test(L.c || "") ? L.c : "#ffb35c",
     f: +L.f || 0,
     sd: (q.x * 13 + q.y * 7) % 100
+   });
+  }
+  for (const a of ambList(m)) {
+   const lt = AMBS[a.k].lt;
+   if (lt) out.push({
+    x: a.x,
+    y: a.y,
+    r: lt[0] * Math.max(.5, Math.min(3, +a.s || 1)) / ft * CELL,
+    c: lt[1],
+    f: lt[2],
+    sd: (a.x * 13 + a.y * 7) % 100
    });
   }
   for (const e of m.elements || []) {
@@ -2907,6 +3192,408 @@
   if (!ltOn(m)) return `<button class="msc on" data-m="lton" data-v="1">${I.bulb}Turn on darkness</button><span class="mnote2">Only lit areas show · tap the map to drop a light</span>`;
   const d = m.lt.dark == null ? .75 : +m.lt.dark;
   return [ [ .4, "Dusk" ], [ .62, "Dim" ], [ .75, "Dark" ], [ .92, "Pitch black" ] ].map(([n, l]) => `<button class="msc${Math.abs(d - n) < .01 ? " on" : ""}" data-m="ltdark" data-v="${n}">${l}</button>`).join("") + `<span class="msep"></span><button class="msc${ltFog(m) ? " on" : ""}" data-m="ltfog">${ltFog(m) ? I.eye : I.eyeoff}Light shows through fog</button><button class="msc" data-m="lton" data-v="0">Turn off</button>`;
+ }
+
+ const AMBS = {
+  fire: {
+   n: "Fire",
+   c: "#ff8a2a",
+   lt: [ 20, "#ffb35c", 1 ]
+  },
+  fountain: {
+   n: "Fountain water",
+   c: "#8fd3ff"
+  },
+  sparkle: {
+   n: "Golden shine",
+   c: "#ffd76a",
+   lt: [ 5, "#ffd98a", 2 ]
+  },
+  shimmer: {
+   n: "Arcane shimmer",
+   c: "#b48cff",
+   lt: [ 10, "#b48cff", 2 ]
+  },
+  circle: {
+   n: "Magic circle",
+   c: "#9b7bff",
+   lt: [ 10, "#b48cff", 2 ]
+  },
+  smoke: {
+   n: "Smoke",
+   c: "#8a8580"
+  },
+  bubbles: {
+   n: "Bubbling",
+   c: "#7dff9a",
+   lt: [ 5, "#7dff9a", 2 ]
+  },
+  fireflies: {
+   n: "Fireflies",
+   c: "#d8ff6a"
+  }
+ };
+ const AM = {
+  raf: 0,
+  last: 0,
+  st: {},
+  spr: {}
+ };
+ function ambList(m) {
+  return (m && Array.isArray(m.amb) ? m.amb : []).filter(a => AMBS[a.k]);
+ }
+ function ambSprite(col) {
+  if (AM.spr[col]) return AM.spr[col];
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, col);
+  g.addColorStop(.35, col.replace(/rgb\((.*)\)/, "rgba($1,.55)"));
+  g.addColorStop(1, col.replace(/rgb\((.*)\)/, "rgba($1,0)"));
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  return AM.spr[col] = c;
+ }
+ function ambKick() {
+  if (!AM.raf) AM.raf = requestAnimationFrame(ambFrame);
+ }
+ function ambHit(m, w) {
+  let best = null, bd = 1e9;
+  for (const a of ambList(m)) {
+   const d = Math.hypot(w.x - a.x, w.y - a.y), r = CELL * .55 * Math.max(.8, +a.s || 1);
+   if (d < r && d < bd) {
+    bd = d;
+    best = a;
+   }
+  }
+  return best;
+ }
+ function ambFrame(t) {
+  AM.raf = 0;
+  const m = map(), c = root && root.querySelector("#mAmb");
+  if (!c) return;
+  const L = ambList(m);
+  if (!root.isConnected || C.state.tab !== "map" || !L.length) {
+   if (c.width) c.width = c.height = 0;
+   AM.st = {};
+   return;
+  }
+  if (t - AM.last < 30) {
+   AM.raf = requestAnimationFrame(ambFrame);
+   return;
+  }
+  const dt = AM.last ? Math.min(.06, (t - AM.last) / 1e3) : .03;
+  AM.last = t;
+  const st = stage.getBoundingClientRect(), s = M.v.s, dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const x0 = -M.v.x / s, y0 = -M.v.y / s, ww = st.width / s, hh = st.height / s;
+  c.style.left = x0 + "px";
+  c.style.top = y0 + "px";
+  c.style.width = ww + "px";
+  c.style.height = hh + "px";
+  const pw = Math.round(st.width * dpr), ph = Math.round(st.height * dpr);
+  if (c.width !== pw || c.height !== ph) {
+   c.width = pw;
+   c.height = ph;
+  }
+  const g = c.getContext("2d"), k = pw / ww;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, pw, ph);
+  g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+  const tt = t / 1e3, seen = new Set, D = dm();
+  for (const a of L) {
+   seen.add(a.id);
+   const S = AM.st[a.id] = AM.st[a.id] || {
+    ps: [],
+    rip: [],
+    acc: 0,
+    ff: null
+   };
+   const sz = Math.max(.3, Math.min(5, +a.s || 1)), B = CELL * sz, x = a.x, y = a.y;
+   const vis = x + B * 2 > x0 && x - B * 2 < x0 + ww && y + B * 3 > y0 && y - B * 2 < y0 + hh;
+   if (!D && m.fog && m.fog.on && fogHides(m, Math.floor(x / CELL), Math.floor(y / CELL), 1)) continue;
+   const spawn = (rate, fn) => {
+    S.acc += rate * dt;
+    while (S.acc >= 1) {
+     S.acc -= 1;
+     S.ps.push(fn());
+    }
+   };
+   const R = Math.random;
+   if (a.k === "fire") spawn(55 * sz, () => ({
+    x: x + (R() - .5) * B * .55,
+    y: y + B * .12,
+    vx: (R() - .5) * 14 * sz,
+    vy: -(45 + R() * 45) * sz,
+    age: 0,
+    life: .45 + R() * .5,
+    r: B * (.2 + R() * .14),
+    smoke: R() < .12
+   })); else if (a.k === "fountain") spawn(70 * sz, () => {
+    const an = R() * 6.283, sp = (10 + R() * 22) * sz;
+    return {
+     x: x,
+     y: y - B * .1,
+     vx: Math.cos(an) * sp,
+     vy: -(150 + R() * 45) * sz + Math.sin(an) * sp * .3,
+     age: 0,
+     life: 1.3 + R() * .25,
+     r: B * (.06 + R() * .05),
+     g: 230 * sz
+    };
+   }); else if (a.k === "sparkle" || a.k === "shimmer") spawn((a.k === "sparkle" ? 7 : 10) * sz, () => {
+    const an = R() * 6.283, d = Math.sqrt(R()) * B * .9;
+    return {
+     x: x + Math.cos(an) * d,
+     y: y + Math.sin(an) * d * .8,
+     vx: 0,
+     vy: -(4 + R() * 8) * sz,
+     age: 0,
+     life: .7 + R() * .9,
+     r: B * (.1 + R() * .12),
+     star: R() < .55
+    };
+   }); else if (a.k === "smoke") spawn(9 * sz, () => ({
+    x: x + (R() - .5) * B * .4,
+    y: y,
+    vx: (R() - .3) * 10 * sz,
+    vy: -(16 + R() * 14) * sz,
+    age: 0,
+    life: 2.6 + R() * 1.6,
+    r: B * (.22 + R() * .15)
+   })); else if (a.k === "bubbles") spawn(10 * sz, () => {
+    const an = R() * 6.283, d = Math.sqrt(R()) * B * .45;
+    return {
+     x: x + Math.cos(an) * d,
+     y: y + Math.sin(an) * d * .7,
+     vx: 0,
+     vy: -3 * sz,
+     age: 0,
+     life: .8 + R() * 1.1,
+     r: B * (.06 + R() * .09)
+    };
+   }); else if (a.k === "circle") spawn(5 * sz, () => {
+    const an = R() * 6.283, d = B * .85;
+    return {
+     x: x + Math.cos(an) * d,
+     y: y + Math.sin(an) * d,
+     vx: 0,
+     vy: -(10 + R() * 10) * sz,
+     age: 0,
+     life: 1 + R(),
+     r: B * .06,
+     star: false
+    };
+   });
+   if (a.k === "fireflies" && !S.ff) S.ff = Array.from({
+    length: Math.round(10 * sz)
+   }, () => ({
+    x: x + (R() - .5) * B * 2,
+    y: y + (R() - .5) * B * 1.6,
+    an: R() * 6.283,
+    ph: R() * 6.283
+   }));
+   for (const q of S.ps) {
+    q.age += dt;
+    if (q.g) q.vy += q.g * dt;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    if (a.k === "fountain" && q.age >= q.life && S.rip.length < 40 && R() < .35) S.rip.push({
+     x: q.x,
+     y: q.y,
+     age: 0
+    });
+   }
+   S.ps = S.ps.filter(q => q.age < q.life);
+   if (S.ps.length > 400) S.ps.splice(0, S.ps.length - 400);
+   if (!vis) continue;
+   const dot = (px, py, r, col, al) => {
+    g.globalAlpha = Math.max(0, Math.min(1, al));
+    g.drawImage(ambSprite(col), px - r, py - r, r * 2, r * 2);
+   };
+   if (a.k === "fire") {
+    g.globalCompositeOperation = "lighter";
+    const fl = 1 + .08 * Math.sin(tt * 11 + x) + .05 * Math.sin(tt * 27 + y);
+    dot(x, y - B * .1, B * 1.1 * fl, "rgb(255,120,30)", .32);
+    for (const q of S.ps) {
+     const u = q.age / q.life;
+     if (q.smoke) continue;
+     const col = u < .25 ? "rgb(255,240,190)" : u < .55 ? "rgb(255,160,50)" : "rgb(220,60,20)";
+     dot(q.x, q.y, q.r * (1 - u * .6), col, (1 - u) * .85);
+    }
+    g.globalCompositeOperation = "source-over";
+    for (const q of S.ps) if (q.smoke) {
+     const u = q.age / q.life;
+     dot(q.x, q.y - B * .3, q.r * (1 + u * 2), "rgb(40,36,34)", (1 - u) * .25);
+    }
+   } else if (a.k === "fountain") {
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = .35;
+    g.strokeStyle = "rgba(190,230,255,1)";
+    g.lineWidth = Math.max(.6, B * .02);
+    for (const r of S.rip) {
+     r.age += dt;
+     const u = r.age / .9;
+     if (u >= 1) continue;
+     g.globalAlpha = (1 - u) * .55;
+     g.beginPath();
+     g.ellipse(r.x, r.y, B * .2 * (.3 + u), B * .1 * (.3 + u), 0, 0, 6.283);
+     g.stroke();
+    }
+    S.rip = S.rip.filter(r => r.age < .9);
+    g.globalCompositeOperation = "lighter";
+    dot(x, y, B * .9, "rgb(90,170,255)", .22);
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = .5;
+    g.strokeStyle = "rgba(200,235,255,1)";
+    g.lineWidth = Math.max(.8, B * .03);
+    g.beginPath();
+    g.ellipse(x, y + B * .05, B * .75, B * .42, 0, 0, 6.283);
+    g.stroke();
+    g.globalCompositeOperation = "lighter";
+    for (const q of S.ps) {
+     const u = q.age / q.life;
+     dot(q.x, q.y, q.r, u < .5 ? "rgb(235,248,255)" : "rgb(140,205,255)", .8 * (1 - u * .5));
+    }
+   } else if (a.k === "sparkle" || a.k === "shimmer") {
+    g.globalCompositeOperation = "lighter";
+    const col = a.k === "sparkle" ? "rgb(255,215,110)" : "rgb(185,140,255)";
+    dot(x, y, B * 1.1, col, .1 + .04 * Math.sin(tt * 2 + x));
+    for (const q of S.ps) {
+     const u = q.age / q.life, al = Math.sin(u * Math.PI);
+     if (q.star) {
+      const r = q.r * (.4 + al);
+      g.globalAlpha = al;
+      g.strokeStyle = "#fff";
+      g.lineWidth = Math.max(.5, r * .1);
+      g.beginPath();
+      g.moveTo(q.x - r, q.y);
+      g.lineTo(q.x + r, q.y);
+      g.moveTo(q.x, q.y - r);
+      g.lineTo(q.x, q.y + r);
+      g.stroke();
+      dot(q.x, q.y, r * .55, col, al);
+     } else dot(q.x, q.y, q.r * .6, col, al * .8);
+    }
+   } else if (a.k === "smoke") {
+    g.globalCompositeOperation = "source-over";
+    for (const q of S.ps) {
+     const u = q.age / q.life;
+     dot(q.x, q.y, q.r * (1 + u * 2.2), "rgb(120,114,108)", Math.sin(u * Math.PI) * .3);
+    }
+   } else if (a.k === "bubbles") {
+    g.globalCompositeOperation = "lighter";
+    dot(x, y, B * .7, "rgb(90,255,130)", .14 + .05 * Math.sin(tt * 3));
+    g.globalCompositeOperation = "source-over";
+    for (const q of S.ps) {
+     const u = q.age / q.life, r = q.r * (.5 + u * .8);
+     g.globalAlpha = u > .9 ? (1 - u) * 10 : .85;
+     g.strokeStyle = "rgba(170,255,190,1)";
+     g.lineWidth = Math.max(.5, r * .18);
+     g.beginPath();
+     g.arc(q.x, q.y, r, 0, 6.283);
+     g.stroke();
+     g.fillStyle = "rgba(230,255,235,.9)";
+     g.beginPath();
+     g.arc(q.x - r * .35, q.y - r * .35, r * .22, 0, 6.283);
+     g.fill();
+    }
+   } else if (a.k === "circle") {
+    g.globalCompositeOperation = "lighter";
+    const pul = .75 + .25 * Math.sin(tt * 2.2 + x);
+    dot(x, y, B * 1.3, "rgb(150,110,255)", .18 * pul);
+    g.strokeStyle = "rgba(200,170,255,1)";
+    for (const [rad, w2, al] of [ [ B * .9, B * .05, .25 ], [ B * .9, B * .018, .9 ], [ B * .72, B * .014, .7 ] ]) {
+     g.globalAlpha = al * pul;
+     g.lineWidth = w2;
+     g.beginPath();
+     g.arc(x, y, rad, 0, 6.283);
+     g.stroke();
+    }
+    g.lineWidth = B * .014;
+    g.globalAlpha = .75 * pul;
+    for (let i = 0; i < 16; i++) {
+     const an = tt * .35 + i * 6.283 / 16, r1 = B * .75, r2 = B * .86;
+     g.beginPath();
+     g.moveTo(x + Math.cos(an) * r1, y + Math.sin(an) * r1);
+     g.lineTo(x + Math.cos(an + .12) * r2, y + Math.sin(an + .12) * r2);
+     g.lineTo(x + Math.cos(an + .24) * r1, y + Math.sin(an + .24) * r1);
+     g.stroke();
+    }
+    for (let j = 0; j < 2; j++) {
+     g.beginPath();
+     for (let i = 0; i <= 3; i++) {
+      const an = -tt * .5 + j * Math.PI / 3 + i * 6.283 / 3, r = B * .7;
+      i ? g.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r) : g.moveTo(x + Math.cos(an) * r, y + Math.sin(an) * r);
+     }
+     g.stroke();
+    }
+    for (const q of S.ps) {
+     const u = q.age / q.life;
+     dot(q.x, q.y, q.r, "rgb(200,170,255)", Math.sin(u * Math.PI));
+    }
+   } else if (a.k === "fireflies" && S.ff) {
+    g.globalCompositeOperation = "lighter";
+    for (const f of S.ff) {
+     f.an += (R() - .5) * 2.5 * dt;
+     f.x += Math.cos(f.an) * 14 * sz * dt;
+     f.y += Math.sin(f.an) * 14 * sz * dt;
+     const dx = f.x - x, dy = f.y - y;
+     if (Math.hypot(dx, dy) > B * 1.2) f.an = Math.atan2(-dy, -dx) + (R() - .5);
+     const bl = Math.max(0, Math.sin(tt * 2.1 + f.ph));
+     dot(f.x, f.y, B * .16, "rgb(215,255,110)", bl * .9);
+     dot(f.x, f.y, B * .04, "rgb(255,255,230)", bl);
+    }
+   }
+   g.globalAlpha = 1;
+   g.globalCompositeOperation = "source-over";
+   if (D && M.tool === "fx" && M.fxCat === "lasting") {
+    g.globalAlpha = M.ambSel === a.id ? .95 : .4;
+    g.strokeStyle = M.ambSel === a.id ? "#ffd34d" : "#ffffff";
+    g.setLineDash([ 4, 3 ]);
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(x, y, CELL * .55 * Math.max(.8, sz), 0, 6.283);
+    g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+   }
+  }
+  for (const id in AM.st) if (!seen.has(id)) delete AM.st[id];
+  AM.raf = requestAnimationFrame(ambFrame);
+ }
+ function ambSub() {
+  return Object.entries(AMBS).map(([k, o]) => `<button class="msc${M.ambKey === k ? " on" : ""}" data-m="ambkey" data-v="${k}"><i class="fxdot" style="background:${o.c}"></i>${o.n}</button>`).join("");
+ }
+ function ambPanel(m) {
+  const a = M.ambSel && ambList(m).find(x => x.id === M.ambSel);
+  if (!a) return "";
+  return `<div class="mph"><i class="fxdot" style="background:${AMBS[a.k].c}"></i><b>${esc(AMBS[a.k].n)}</b><button class="mx" data-m="ambdesel" aria-label="Close">${I.x}</button></div><div class="mrow"><span>Size</span><button class="mb" data-m="ambsz" data-v="-1">−</button><button class="mb" data-m="ambsz" data-v="1">+</button><button class="mb danger" data-m="ambdel">Remove</button></div><p class="mnote">Stays on the map · drag it to move</p>`;
+ }
+ function ambClick(k, v, m) {
+  if (k === "ambkey") {
+   M.ambKey = v;
+   M.ambSel = null;
+   drawSub();
+   drawPanel(m);
+   return true;
+  }
+  if (k === "ambdesel") {
+   M.ambSel = null;
+   drawPanel(m);
+   return true;
+  }
+  if (k === "ambsz" || k === "ambdel") {
+   const id = M.ambSel;
+   edit(mm => {
+    if (k === "ambdel") mm.amb = (mm.amb || []).filter(a => a.id !== id); else {
+     const a = (mm.amb || []).find(a => a.id === id);
+     if (a) a.s = Math.max(.4, Math.min(4, Math.round((+a.s || 1) * (+v > 0 ? 1.25 : .8) * 100) / 100));
+    }
+   }, true);
+   if (k === "ambdel") M.ambSel = null;
+   return true;
+  }
+  return false;
  }
  const FR = 4;
  function drawFog(m) {
@@ -3251,7 +3938,10 @@
   }
   if (k === "fxcat") {
    M.fxCat = v;
+   M.ambSel = null;
+   if (v === "lasting" && !M.ambKey) M.ambKey = "fire";
    drawSub();
+   drawPanel(m);
    return;
   }
   if (k === "fxkey") {
@@ -3416,6 +4106,7 @@
    return;
   }
   if (k.startsWith("lt") && ltClick(k, v, map())) return;
+  if (k.startsWith("amb") && ambClick(k, v, map())) return;
   if (k === "fogon" || k === "fogoff") {
    edit(mm => {
     mm.fog = Object.assign({
@@ -4528,7 +5219,61 @@
    });
   }
  }
+ function tMulti(m) {
+  if (!M.tMulti || !M.tMulti.length) return [];
+  const P = terrOf(m).p || [], have = new Set(P.map(q => q.id));
+  M.tMulti = M.tMulti.filter(id => have.has(id));
+  return M.tMulti;
+ }
+ function tSetMulti(m, ids) {
+  if (ids.length === 1) {
+   M.tsel = ids[0];
+   M.tMulti = null;
+  } else {
+   M.tsel = null;
+   M.tMulti = ids.length ? ids : null;
+  }
+  drawPanel(m);
+  drawTsel(m);
+  drawSub();
+ }
+ function tBoxDraw(b) {
+  const W = root.querySelector("#mWorld");
+  let d = W.querySelector(".mtbox");
+  if (!b) {
+   if (d) d.remove();
+   return;
+  }
+  if (!d) {
+   d = document.createElement("div");
+   d.className = "mtbox";
+   W.appendChild(d);
+  }
+  d.style.cssText = `left:${Math.min(b.x0, b.x1)}px;top:${Math.min(b.y0, b.y1)}px;width:${Math.abs(b.x1 - b.x0)}px;height:${Math.abs(b.y1 - b.y0)}px`;
+ }
  function drawTsel(m) {
+  const W = root.querySelector("#mWorld"), MS = M.tool === "terrain" && M.tMode === "props" ? tMulti(m) : [];
+  const have = new Set;
+  if (MS.length) {
+   const P = propsOf(m);
+   for (const id of MS) {
+    const q = P.find(x => x.id === id), a = q && propDef(q.a);
+    if (!a) continue;
+    have.add(id);
+    let d = W.querySelector(`.mtsel.multi[data-id="${CSS.escape(id)}"]`);
+    if (!d) {
+     d = document.createElement("div");
+     d.className = "mtsel multi";
+     d.dataset.id = id;
+     W.insertBefore(d, root.querySelector("#mTsel"));
+    }
+    const {w: w, h: h} = pSize(a, q);
+    d.style.cssText = `left:${q.x - w / 2}px;top:${q.y - h / 2}px;width:${w}px;height:${h}px;transform:rotate(${+q.r || 0}deg)`;
+   }
+  }
+  W.querySelectorAll(".mtsel.multi").forEach(d => {
+   if (!have.has(d.dataset.id)) d.remove();
+  });
   let el = root.querySelector("#mTsel");
   const q = M.tool === "terrain" && M.tsel && propsOf(m).find(x => x.id === M.tsel);
   if (!q) {
@@ -4748,7 +5493,23 @@
   if (mode === "props") {
    G.type = "tprop";
    const q = tHit(m, w);
-   if (q && (M.tsel === q.id || !M.tArm)) {
+   const MS = tMulti(m);
+   if (q && MS.length > 1 && MS.includes(q.id)) {
+    G.tq = q.id;
+    G.tgrp = MS.slice();
+    G.w0 = {
+     x: w.x,
+     y: w.y
+    };
+   } else if (!q && (M.tBox || e && e.shiftKey)) {
+    G.tbox = {
+     x0: w.x,
+     y0: w.y,
+     x1: w.x,
+     y1: w.y,
+     add: !!(e && e.shiftKey)
+    };
+   } else if (q && (M.tsel === q.id || !M.tArm)) {
     G.tq = q.id;
     G.off = {
      x: w.x - q.x,
@@ -4787,8 +5548,30 @@
    const dx = e.clientX - G.sx, dy = e.clientY - G.sy;
    if (!G.moved && Math.hypot(dx, dy) > 6) G.moved = true;
    if (!G.moved) return;
+   if (G.tbox) {
+    G.tbox.x1 = w.x;
+    G.tbox.y1 = w.y;
+    tBoxDraw(G.tbox);
+    return;
+   }
+   if (G.tgrp) {
+    const ddx = Math.round(w.x - G.w0.x), ddy = Math.round(w.y - G.w0.y), src = terrOf(m).p || [];
+    M.tDraftP = src.map(x => {
+     const o = Object.assign({}, x);
+     if (G.tgrp.includes(x.id)) {
+      o.x = x.x + ddx;
+      o.y = x.y + ddy;
+     }
+     return o;
+    });
+    G.dd = [ ddx, ddy ];
+    drawProps(m, root.querySelector("#mProps"), tK(m));
+    drawTsel(m);
+    return;
+   }
    if (G.tq) {
     M.tsel = G.tq;
+    M.tMulti = null;
     M.tDraftP = M.tDraftP || (terrOf(m).p || []).map(x => Object.assign({}, x));
     const q = M.tDraftP.find(x => x.id === G.tq);
     if (q) {
@@ -4884,6 +5667,44 @@
    return;
   }
   if (g.type === "tprop") {
+   if (g.tbox) {
+    tBoxDraw(null);
+    if (!g.moved) {
+     tSetMulti(m, []);
+     return;
+    }
+    const b = g.tbox, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+    const hid = M.tLayHide || {}, lk = M.tLayLock || {};
+    const ids = (terrOf(m).p || []).filter(q => {
+     if (hid[lyr(q)] || lk[lyr(q)]) return false;
+     const a = propDef(q.a);
+     if (!a) return false;
+     const {w: pw, h: ph} = pSize(a, q);
+     return q.x + pw * .3 > x0 && q.x - pw * .3 < x1 && q.y + ph * .3 > y0 && q.y - ph * .3 < y1;
+    }).map(q => q.id);
+    const prev = b.add ? tMulti(m) : [];
+    tSetMulti(m, [ ...new Set(prev.concat(ids)) ]);
+    if (!ids.length) toast("No props in that box");
+    return;
+   }
+   if (g.tgrp) {
+    M.tDraftP = null;
+    if (g.moved && g.dd) {
+     const [ddx, ddy] = g.dd, set = new Set(g.tgrp);
+     edit(mm => {
+      for (const z of (mm.terr || {}).p || []) if (set.has(z.id)) {
+       z.x += ddx;
+       z.y += ddy;
+      }
+     }, true);
+     return;
+    }
+    if (!g.moved) {
+     const q = tHit(m, g.w);
+     if (q && M.tBox) tSetMulti(m, tMulti(m).filter(x => x !== q.id)); else if (q) tSetMulti(m, [ q.id ]);
+    }
+    return;
+   }
    if (g.moved && g.tq && M.tDraftP) {
     const q = M.tDraftP.find(x => x.id === g.tq);
     M.tDraftP = null;
@@ -4899,8 +5720,14 @@
    }
    if (g.moved) return;
    const q = tHit(m, g.w);
+   if (q && M.tBox) {
+    const cur = tMulti(m);
+    tSetMulti(m, cur.includes(q.id) ? cur.filter(x => x !== q.id) : cur.concat([ q.id ]));
+    return;
+   }
    if (q && (M.tsel === q.id || !M.tArm)) {
     M.tsel = q.id;
+    M.tMulti = null;
     drawPanel(m);
     drawTsel(m);
     return;
@@ -4923,11 +5750,12 @@
     }, true);
     return;
    }
-   if (M.tsel) {
+   if (M.tsel || tMulti(m).length) {
     M.tsel = null;
+    M.tMulti = null;
     drawPanel(m);
     drawTsel(m);
-   } else toast("Pick a prop first");
+   } else toast(M.tBox ? "Drag a box over some props" : "Pick a prop first");
   }
  }
  function tKeys(e) {
@@ -5001,6 +5829,15 @@
    tEditProp((t, i, q) => tStep(t, i, q, key === "]" ? 1 : -1));
    return true;
   }
+  if (!ctl && (key === "delete" || key === "backspace") && tMulti(m).length > 1) {
+   e.preventDefault();
+   terrClick("tmdel", "", m);
+   return true;
+  }
+  if (!ctl && key === "escape" && tMulti(m).length > 1) {
+   tSetMulti(m, []);
+   return true;
+  }
   if (!ctl && (key === "delete" || key === "backspace")) {
    if (!cur) return false;
    e.preventDefault();
@@ -5044,7 +5881,7 @@
   const modes = [ [ "paint", "Paint", I.brush ], [ "erase", "Erase", I.eraser ], [ "props", "Props", I.terrain ] ].map(([k, l, ic]) => `<button class="msc${mode === k ? " on" : ""}" data-m="tmode" data-v="${k}">${ic}${l}</button>`).join("");
   if (mode === "props") {
    const a = M.tArm && propDef(M.tArm);
-   return `<div class="fxwrap"><div class="fxrow">${modes}</div><div class="fxrow"><button class="msc on" data-m="tpick">${a ? `<span class="tthumb sm">${propThumb(a, 26)}</span>Placing · change` : `${I.plus}Pick a prop`}</button>${a ? `<button class="msc" data-m="tunarm">Stop placing</button>` : ""}${(terrOf(map() || {}).p || []).length ? `<button class="msc" data-m="tpclear">${M.tArmClear ? "Sure? Remove all props" : "Clear props"}</button>` : ""}</div><div class="fxrow tlays"><span class="tlh">Layers</span>${LAY.map(([l], i) => {
+   return `<div class="fxwrap"><div class="fxrow">${modes}</div><div class="fxrow"><button class="msc on" data-m="tpick">${a ? `<span class="tthumb sm">${propThumb(a, 26)}</span>Placing · change` : `${I.plus}Pick a prop`}</button>${a ? `<button class="msc" data-m="tunarm">Stop placing</button>` : ""}<button class="msc${M.tBox ? " on" : ""}" data-m="tbox">${M.tBox ? "Box select ✓" : "Box select"}</button>${(terrOf(map() || {}).p || []).length ? `<button class="msc" data-m="tpclear">${M.tArmClear ? "Sure? Remove all props" : "Clear props"}</button>` : ""}</div><div class="fxrow tlays"><span class="tlh">Layers</span>${LAY.map(([l], i) => {
     const h = (M.tLayHide || {})[i], lk = (M.tLayLock || {})[i];
     return `<span class="tlay${h ? " off" : ""}"><b>${l}</b><button class="msc sm${h ? "" : " on"}" data-m="tlhide" data-v="${i}" aria-label="${h ? "Show" : "Hide"} ${l}" title="${h ? "Show" : "Hide"}">${h ? "🙈" : "👁"}</button><button class="msc sm${lk ? " on" : ""}" data-m="tllock" data-v="${i}" aria-label="${lk ? "Unlock" : "Lock"} ${l}" title="${lk ? "Unlock" : "Lock"}">${lk ? "🔒" : "🔓"}</button></span>`;
    }).join("")}</div></div>`;
@@ -5340,6 +6177,8 @@
   }
  }
  function terrPanel(m) {
+  const MS = tMulti(m);
+  if (MS.length > 1) return `<div class="mph"><b>${MS.length} props selected</b><button class="mx" data-m="tmdesel" aria-label="Close">${I.x}</button></div><div class="mrow"><span>Turn</span><button class="mb" data-m="tmrot" data-v="-90">⟲ 90°</button><button class="mb" data-m="tmrot" data-v="90">⟳ 90°</button><button class="mb" data-m="tmflip">Flip</button><span>Size</span><button class="mb" data-m="tmsz" data-v="-1">−</button><button class="mb" data-m="tmsz" data-v="1">+</button></div><div class="mrow"><span>Layer</span>${LAY.map(([l], i) => `<button class="mb" data-m="tmlay" data-v="${i}" title="${esc(LAY[i][1])}">${l}</button>`).join("")}</div><div class="mrow"><button class="mb" data-m="tmdup">Copy</button><button class="mb danger" data-m="tmdel">Remove all</button></div><p class="mnote">Drag any of them to move the lot${M.tBox ? " · tap a prop to add or drop it" : ""}</p>`;
   const q = M.tsel && (terrOf(m).p || []).find(x => x.id === M.tsel);
   if (!q) return "";
   const a = propDef(q.a);
@@ -5347,6 +6186,73 @@
   return `<div class="mph"><span class="tthumb sm">${propThumb(a, 26)}</span><b>Prop</b><button class="mx" data-m="tpdesel" aria-label="Close">${I.x}</button></div>\n <div class="mrow"><span>Size</span><button class="mb" data-m="tpsz" data-v="-1">−</button><button class="mb" data-m="tpsz" data-v="1">+</button><span>Turn</span><button class="mb" data-m="tprot" data-v="-15">⟲</button><button class="mb" data-m="tprot" data-v="15">⟳</button><button class="mb" data-m="tprot" data-v="90">90°</button><button class="mb" data-m="tpflip">Flip</button></div>\n <div class="mrow"><span>Layer</span>${LAY.map(([l], i) => `<button class="mb${lyr(q) === i ? " on" : ""}" data-m="tplay" data-v="${i}" title="${esc(LAY[i][1])}">${l}</button>`).join("")}</div><div class="mrow"><span>Order</span><button class="mb" data-m="tpz" data-v="1" title="To front">⤒</button><button class="mb" data-m="tpstep" data-v="1">Forward</button><button class="mb" data-m="tpstep" data-v="-1">Back</button><button class="mb" data-m="tpz" data-v="0" title="To back">⤓</button></div>${ltPanel(m, q, false)}<div class="mrow"><button class="mb" data-m="tpdup">Copy</button><button class="mb danger" data-m="tpdel">Remove</button></div><p class="mnote">Drag it to move · tap empty ground to place another · keyboard: Ctrl+C / Ctrl+V, Ctrl+D duplicate, Del remove, arrows nudge, [ ] back/forward</p>`;
  }
  function terrClick(k, v, m) {
+  if (k === "tbox") {
+   M.tBox = !M.tBox;
+   drawSub();
+   drawPanel(m);
+   return true;
+  }
+  if (k.startsWith("tm") && k !== "tmode") {
+   const ids = new Set(tMulti(m));
+   if (k === "tmdesel") {
+    tSetMulti(m, []);
+    return true;
+   }
+   if (!ids.size) return true;
+   if (k === "tmdel") {
+    edit(mm => {
+     mm.terr = Object.assign({}, mm.terr || {});
+     mm.terr.p = (mm.terr.p || []).filter(q => !ids.has(q.id));
+    }, true);
+    M.tMulti = null;
+    drawTsel(m);
+    toast(ids.size + " props removed");
+    return true;
+   }
+   if (k === "tmdup") {
+    const nids = [];
+    edit(mm => {
+     mm.terr = Object.assign({}, mm.terr || {});
+     const add = (mm.terr.p || []).filter(q => ids.has(q.id)).map(q => {
+      const n = Object.assign({}, q, {
+       id: uid(),
+       x: q.x + CELL,
+       y: q.y + CELL
+      });
+      nids.push(n.id);
+      return n;
+     });
+     mm.terr.p = (mm.terr.p || []).concat(add);
+    }, true);
+    tSetMulti(map(), nids);
+    return true;
+   }
+   const P = (terrOf(m).p || []).filter(q => ids.has(q.id));
+   const cx = P.reduce((s, q) => s + q.x, 0) / P.length, cy = P.reduce((s, q) => s + q.y, 0) / P.length;
+   edit(mm => {
+    for (const q of (mm.terr || {}).p || []) {
+     if (!ids.has(q.id)) continue;
+     if (k === "tmlay") {
+      if (+v === 1) delete q.l; else q.l = +v;
+     } else if (k === "tmflip") {
+      q.f = q.f ? 0 : 1;
+      q.x = Math.round(2 * cx - q.x);
+     } else if (k === "tmsz") {
+      const f = +v > 0 ? 1.1 : 1 / 1.1;
+      q.s = Math.max(.2, Math.min(6, (+q.s || 1) * f));
+      q.x = Math.round(cx + (q.x - cx) * f);
+      q.y = Math.round(cy + (q.y - cy) * f);
+     } else if (k === "tmrot") {
+      const an = +v * Math.PI / 180, dx = q.x - cx, dy = q.y - cy;
+      q.x = Math.round(cx + dx * Math.cos(an) - dy * Math.sin(an));
+      q.y = Math.round(cy + dx * Math.sin(an) + dy * Math.cos(an));
+      q.r = ((+q.r || 0) + +v + 360) % 360;
+     }
+    }
+   }, true);
+   if (k === "tmlay") toast("Moved to " + LAY[+v][0]);
+   return true;
+  }
   if (k === "tmode") {
    M.tMode = v;
    M.tArmClear = false;

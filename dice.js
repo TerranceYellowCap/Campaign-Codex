@@ -134,74 +134,256 @@
   pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath();
  }
+ const PHI = (1 + Math.sqrt(5)) / 2;
+ const vsub = (a, b) => [ a[0] - b[0], a[1] - b[1], a[2] - b[2] ];
+ const vadd = (a, b) => [ a[0] + b[0], a[1] + b[1], a[2] + b[2] ];
+ const vmul = (a, k) => [ a[0] * k, a[1] * k, a[2] * k ];
+ const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+ const vcross = (a, b) => [ a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] ];
+ const vlen = a => Math.hypot(a[0], a[1], a[2]);
+ const vnorm = a => {
+  const l = vlen(a) || 1;
+  return [ a[0] / l, a[1] / l, a[2] / l ];
+ };
+ const qmul = (a, b) => [ a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2] ];
+ const qnorm = q => {
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [ q[0] / l, q[1] / l, q[2] / l, q[3] / l ];
+ };
+ const qaxis = (ax, an) => {
+  const s = Math.sin(an / 2);
+  return [ ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(an / 2) ];
+ };
+ const qrot = (q, v) => {
+  const t = vmul(vcross([ q[0], q[1], q[2] ], v), 2);
+  return vadd(vadd(v, vmul(t, q[3])), vcross([ q[0], q[1], q[2] ], t));
+ };
+ const qfrom = (a, b) => {
+  const d = vdot(a, b);
+  if (d < -.9999) return qaxis(Math.abs(a[0]) < .9 ? vnorm(vcross(a, [ 1, 0, 0 ])) : vnorm(vcross(a, [ 0, 1, 0 ])), Math.PI);
+  const c = vcross(a, b);
+  return qnorm([ c[0], c[1], c[2], 1 + d ]);
+ };
+ const qslerp = (a, b, t) => {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  if (d < 0) {
+   b = [ -b[0], -b[1], -b[2], -b[3] ];
+   d = -d;
+  }
+  return qnorm([ a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t ]);
+ };
+ function hull(verts, normals) {
+  return normals.map(n => {
+   n = vnorm(n);
+   const mx = Math.max(...verts.map(v => vdot(n, v)));
+   const idx = verts.map((v, i) => i).filter(i => vdot(n, verts[i]) > mx - 1e-3);
+   const c = vmul(idx.reduce((a, i) => vadd(a, verts[i]), [ 0, 0, 0 ]), 1 / idx.length);
+   const u = vnorm(vsub(verts[idx[0]], c)), w = vcross(n, u);
+   idx.sort((a, b) => Math.atan2(vdot(vsub(verts[a], c), w), vdot(vsub(verts[a], c), u)) - Math.atan2(vdot(vsub(verts[b], c), w), vdot(vsub(verts[b], c), u)));
+   return {
+    idx: idx,
+    n: n
+   };
+  });
+ }
+ const GEO = {};
+ function geo(kind) {
+  if (GEO[kind]) return GEO[kind];
+  let verts, faces;
+  if (kind === 4) {
+   verts = [ [ 1, 1, 1 ], [ 1, -1, -1 ], [ -1, 1, -1 ], [ -1, -1, 1 ] ];
+   faces = hull(verts, verts.map(v => vmul(v, -1)));
+  } else if (kind === 6) {
+   verts = [];
+   for (const x of [ -1, 1 ]) for (const y of [ -1, 1 ]) for (const z of [ -1, 1 ]) verts.push([ x, y, z ]);
+   faces = hull(verts, [ [ 1, 0, 0 ], [ -1, 0, 0 ], [ 0, 1, 0 ], [ 0, -1, 0 ], [ 0, 0, 1 ], [ 0, 0, -1 ] ]);
+  } else if (kind === 8) {
+   verts = [ [ 1, 0, 0 ], [ -1, 0, 0 ], [ 0, 1, 0 ], [ 0, -1, 0 ], [ 0, 0, 1 ], [ 0, 0, -1 ] ];
+   const ns = [];
+   for (const x of [ -1, 1 ]) for (const y of [ -1, 1 ]) for (const z of [ -1, 1 ]) ns.push([ x, y, z ]);
+   faces = hull(verts, ns);
+  } else if (kind === 12) {
+   verts = [];
+   for (const x of [ -1, 1 ]) for (const y of [ -1, 1 ]) for (const z of [ -1, 1 ]) verts.push([ x, y, z ]);
+   for (const a of [ -1, 1 ]) for (const b of [ -1, 1 ]) verts.push([ 0, a / PHI, b * PHI ], [ a / PHI, b * PHI, 0 ], [ b * PHI, 0, a / PHI ]);
+   const ns = [];
+   for (const a of [ -1, 1 ]) for (const b of [ -1, 1 ]) ns.push([ 0, a * PHI, b ], [ a * PHI, b, 0 ], [ b, 0, a * PHI ]);
+   faces = hull(verts, ns);
+  } else if (kind === 20) {
+   verts = [];
+   for (const a of [ -1, 1 ]) for (const b of [ -1, 1 ]) verts.push([ 0, a, b * PHI ], [ a, b * PHI, 0 ], [ b * PHI, 0, a ]);
+   const ns = [];
+   for (const x of [ -1, 1 ]) for (const y of [ -1, 1 ]) for (const z of [ -1, 1 ]) ns.push([ x, y, z ]);
+   for (const a of [ -1, 1 ]) for (const b of [ -1, 1 ]) ns.push([ 0, a * PHI, b / PHI ], [ a * PHI, b / PHI, 0 ], [ b / PHI, 0, a * PHI ]);
+   faces = hull(verts, ns);
+  } else {
+   const a = .12, ang = i => i * Math.PI * 2 / 5;
+   const P = (i, y, off) => [ Math.cos(ang(i) + off), y, Math.sin(ang(i) + off) ];
+   const U = i => P(i % 5, a, 0), L = i => P(i % 5, -a, Math.PI / 5);
+   let lo = a + .05, hi = 4;
+   for (let k = 0; k < 40; k++) {
+    const h = (lo + hi) / 2, T = [ 0, h, 0 ], nn = vcross(vsub(U(0), T), vsub(U(1), T));
+    if (vdot(nn, vsub(L(0), T)) > 0) lo = h; else hi = h;
+   }
+   const h = (lo + hi) / 2;
+   verts = [ [ 0, h, 0 ], [ 0, -h, 0 ] ];
+   for (let i = 0; i < 5; i++) verts.push(U(i));
+   for (let i = 0; i < 5; i++) verts.push(L(i));
+   faces = [];
+   for (let i = 0; i < 5; i++) faces.push({
+    idx: [ 0, 2 + (i + 1) % 5, 7 + i, 2 + i ]
+   });
+   for (let i = 0; i < 5; i++) faces.push({
+    idx: [ 1, 7 + i, 2 + (i + 1) % 5, 7 + (i + 1) % 5 ]
+   });
+   faces.forEach(f => {
+    const p = f.idx.map(k => verts[k]);
+    f.n = vnorm(vcross(vsub(p[1], p[0]), vsub(p[2], p[0])));
+    const c = vmul(p.reduce((s2, v) => vadd(s2, v), [ 0, 0, 0 ]), .25);
+    if (vdot(f.n, c) < 0) f.n = vmul(f.n, -1);
+   });
+  }
+  const R = Math.max(...verts.map(vlen));
+  verts = verts.map(v => vmul(v, 1 / R));
+  faces.forEach(f => {
+   const p = f.idx.map(k => verts[k]);
+   f.c = vmul(p.reduce((s2, v) => vadd(s2, v), [ 0, 0, 0 ]), 1 / p.length);
+   if (kind === 6) f.u = vnorm(vsub(vadd(p[0], p[1]), vmul(f.c, 2))); else if (p.length === 4) f.u = vnorm(vsub(p[0], p[2])); else f.u = vnorm(vsub(p[0], f.c));
+   f.u = vnorm(vsub(f.u, vmul(f.n, vdot(f.u, f.n))));
+   f.fs = vlen(vsub(p[0], f.c));
+  });
+  return GEO[kind] = {
+   verts: verts,
+   faces: faces
+  };
+ }
+ const kindOf = s => s === 4 ? 4 : s === 6 ? 6 : s === 8 ? 8 : s === 10 || s === 100 ? 10 : s === 12 ? 12 : s === 20 ? 20 : s < 6 ? 6 : s < 8 ? 8 : s < 12 ? 12 : 20;
+ function labelsFor(d) {
+  const g = geo(kindOf(d.s)), F = g.faces.length, L = [];
+  if (d.s === 100) for (let i = 0; i < F; i++) L.push(i === 9 ? "00" : String((i + 1) * 10)); else if (d.s === 6 && F === 6) [ 1, 6, 2, 5, 3, 4 ].forEach(v => L.push(String(v))); else if (d.s <= F && d.s >= 4) for (let i = 0; i < F; i++) L.push(String(i % d.s + 1)); else for (let i = 0; i < F; i++) L.push(String(1 + Math.floor(Math.random() * d.s)));
+  const want = String(d.v);
+  let top = L.indexOf(want);
+  if (top < 0) {
+   top = Math.floor(Math.random() * F);
+   L[top] = want;
+  }
+  d.top = top;
+  return L;
+ }
+ function setTop(d) {
+  const g = geo(kindOf(d.s)), f = g.faces[d.top];
+  const q1 = qfrom(f.n, [ 0, 0, 1 ]), u = qrot(q1, f.u);
+  const roll = Math.atan2(u[0], u[1]) + (Math.random() - .5) * .5;
+  return qmul(qaxis([ 0, 0, 1 ], roll), q1);
+ }
+ const LIGHT = vnorm([ -.45, .65, .62 ]);
+ const mix = (a, b, t) => {
+  const pa = [ 1, 3, 5 ].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [ 1, 3, 5 ].map(i => parseInt(b.slice(i, i + 2), 16));
+  return pa.map((v, i) => Math.round(v + (pb[i] - v) * Math.max(0, Math.min(1, t))));
+ };
+ const shade = (c, k) => c.map(v => Math.max(0, Math.min(255, Math.round(v * k))));
+ const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
  function drawDie(ctx, d, set) {
-  const S = SETS[set] || SETS.crimson, r = d.r;
+  const S = SETS[set] || SETS.crimson, K = kindOf(d.s), g = geo(K), r = d.r * (K === 6 ? .8 : 1.02);
+  if (!d.labels) d.labels = labelsFor(d);
+  const q = d.q, h = d.h || 0, CAM = 5, rotated = g.verts.map(v => qrot(q, v));
+  const P = v => {
+   const k = CAM / (CAM - v[2]);
+   return [ v[0] * k * r, -v[1] * k * r ];
+  };
+  const pts = rotated.map(P);
   ctx.save();
   ctx.translate(d.x, d.y);
-  ctx.rotate(d.a);
-  const sq = d.moving ? .62 + .38 * Math.abs(Math.cos(d.a * 1.7)) : 1;
-  ctx.scale(sq * (d.pop || 1), d.pop || 1);
-  const sh = shapeOf(d.s, r);
-  ctx.shadowColor = "rgba(0,0,0,.45)";
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 6;
-  const g = ctx.createLinearGradient(-r, -r, r, r);
-  g.addColorStop(0, S.b);
-  g.addColorStop(1, S.a);
-  ctx.fillStyle = g;
-  if (sh.round) {
-   const q = sh.out[1][0], k = sh.round;
-   ctx.beginPath();
-   ctx.moveTo(-q + k, -q);
-   ctx.arcTo(q, -q, q, q, k);
-   ctx.arcTo(q, q, -q, q, k);
-   ctx.arcTo(-q, q, -q, -q, k);
-   ctx.arcTo(-q, -q, q, -q, k);
-   ctx.closePath();
-  } else trace(ctx, sh.out);
+  const air = Math.min(1, h / 220), sc = (d.pop || 1) * (1 + h / 650);
+  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.5);
+  sg.addColorStop(0, `rgba(0,0,0,${.5 * (1 - air * .7)})`);
+  sg.addColorStop(.6, `rgba(0,0,0,${.22 * (1 - air * .7)})`);
+  sg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.save();
+  ctx.translate(0, r * .78);
+  ctx.scale(1 + air * .3, .3 * (1 + air * .3));
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.5, 0, 6.283);
   ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "rgba(255,255,255,.35)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(0,0,0,.25)";
-  ctx.lineWidth = 1.2;
-  for (const l of sh.lines) {
-   ctx.beginPath();
-   ctx.moveTo(l[0][0], l[0][1]);
-   ctx.lineTo(l[1][0], l[1][1]);
-   ctx.stroke();
-  }
-  if (sh.inner) {
-   trace(ctx, sh.inner);
-   ctx.fillStyle = "rgba(255,255,255,.08)";
+  ctx.restore();
+  ctx.translate(0, -h * .55);
+  ctx.scale(sc, sc);
+  const vis = [];
+  g.faces.forEach((f, i) => {
+   const n = qrot(q, f.n), c = qrot(q, f.c), cam = [ -c[0], -c[1], CAM - c[2] ];
+   if (vdot(n, cam) > .015) vis.push([ f, i, n, c ]);
+  });
+  vis.sort((a, b) => a[3][2] - b[3][2]);
+  const H = vnorm(vadd(LIGHT, [ 0, 0, 1 ]));
+  const base = mix(S.a, S.b, .55);
+  for (const [f, i, n, c] of vis) {
+   const dif = Math.max(0, vdot(n, LIGHT)), spec = Math.pow(Math.max(0, vdot(n, H)), 22);
+   const col = shade(base, .5 + dif * .75);
+   const sp = f.idx.map(k => pts[k]);
+   const cx = sp.reduce((a, p) => a + p[0], 0) / sp.length, cy = sp.reduce((a, p) => a + p[1], 0) / sp.length;
+   const path = (arr, k) => {
+    ctx.beginPath();
+    arr.forEach((p, j) => {
+     const x = cx + (p[0] - cx) * k, y = cy + (p[1] - cy) * k;
+     j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.closePath();
+   };
+   path(sp, 1);
+   ctx.fillStyle = rgb(shade(col, .55));
    ctx.fill();
-  }
-  const hl = ctx.createRadialGradient(-r * .35, -r * .45, 0, -r * .35, -r * .45, r * 1.1);
-  hl.addColorStop(0, "rgba(255,255,255,.35)");
-  hl.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = hl;
-  trace(ctx, sh.out);
-  ctx.fill();
-  ctx.rotate(-d.a);
-  const txt = d.s === 100 && d.shown != null ? String(d.shown) + "%" : String(d.shown != null ? d.shown : "");
-  ctx.fillStyle = S.t;
-  ctx.font = `700 ${Math.round(r * (d.s === 4 ? .62 : txt.length > 2 ? .5 : .72))}px Cinzel, Georgia, serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(0,0,0,.5)";
-  ctx.shadowBlur = 3;
-  ctx.fillText(txt, 0, d.s === 4 ? r * .18 : d.s === 10 || d.s === 100 ? -r * .08 : 2);
-  if (d.drop) {
-   ctx.restore();
+   ctx.lineJoin = "round";
+   ctx.lineWidth = Math.max(1.2, r * .05);
+   ctx.strokeStyle = rgb(shade(col, .32));
+   ctx.stroke();
+   path(sp, .86);
+   const gr = ctx.createLinearGradient(cx - r * .5, cy - r * .5, cx + r * .5, cy + r * .5);
+   gr.addColorStop(0, rgb(shade(col, 1.18)));
+   gr.addColorStop(1, rgb(shade(col, .86)));
+   ctx.fillStyle = gr;
+   ctx.fill();
+   if (spec > .05) {
+    const hl = ctx.createRadialGradient(cx - r * .12, cy - r * .16, 0, cx - r * .12, cy - r * .16, r * .55);
+    hl.addColorStop(0, `rgba(255,255,255,${Math.min(.5, spec * .55)})`);
+    hl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = hl;
+    ctx.fill();
+   }
+   ctx.lineWidth = Math.max(.8, r * .022);
+   ctx.strokeStyle = `rgba(255,255,255,${.12 + dif * .28})`;
+   ctx.stroke();
+   const u = qrot(q, f.u), rt = vcross(u, n), lab = String(d.labels[i]);
+   const fs = f.fs * r * (K === 6 ? 1.02 : .98) * (lab.length > 2 ? .66 : lab.length > 1 ? .84 : 1.08);
+   const k = CAM / (CAM - c[2]);
    ctx.save();
-   ctx.translate(d.x, d.y);
-   ctx.globalAlpha = .85;
+   ctx.translate(c[0] * k * r, -c[1] * k * r);
+   ctx.transform(rt[0], -rt[1], -u[0], u[1], 0, 0);
+   ctx.font = `700 ${fs.toFixed(1)}px Cinzel, Georgia, serif`;
+   ctx.textAlign = "center";
+   ctx.textBaseline = "middle";
+   ctx.lineJoin = "round";
+   ctx.lineWidth = fs * .14;
+   ctx.strokeStyle = rgb(shade(col, .3));
+   ctx.strokeText(lab, 0, fs * .04);
+   ctx.fillStyle = S.t;
+   ctx.fillText(lab, 0, fs * .04);
+   ctx.restore();
+  }
+  if (d.drop) {
+   ctx.globalAlpha = .5;
+   ctx.fillStyle = "#000";
+   ctx.beginPath();
+   ctx.arc(0, 0, r * .98, 0, 6.283);
+   ctx.fill();
+   ctx.globalAlpha = .9;
    ctx.strokeStyle = "#e0443a";
    ctx.lineWidth = 4;
    ctx.beginPath();
-   ctx.moveTo(-r * .8, -r * .8);
-   ctx.lineTo(r * .8, r * .8);
+   ctx.moveTo(-r * .7, -r * .7);
+   ctx.lineTo(r * .7, r * .7);
+   ctx.moveTo(r * .7, -r * .7);
+   ctx.lineTo(-r * .7, r * .7);
    ctx.stroke();
   }
   ctx.restore();
@@ -228,28 +410,42 @@
    cv.style.height = H + "px";
    const ctx = cv.getContext("2d");
    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-   const n = res.dice.length, r = Math.max(24, Math.min(44, Math.min(W, H) * .075 * (n > 6 ? .75 : 1)));
+   const n = res.dice.length, r = Math.max(30, Math.min(70, Math.min(W, H * .6) * (n > 6 ? .105 : n > 4 ? .13 : n > 2 ? .16 : .21)));
    const ds = res.dice.map((d, i) => {
-    const tx = W * (.2 + .6 * Math.random()), ty = H * (.25 + .4 * Math.random());
-    const sx = W * (.3 + .4 * Math.random()), sy = H + r * 2;
-    const T = .55 + Math.random() * .25;
-    return {
+    const tx = W * (.2 + .6 * Math.random()), ty = H * (.46 + .22 * Math.random());
+    const sx = W * (.3 + .4 * Math.random()), sy = H * .9;
+    const T = .85 + Math.random() * .2;
+    const o = {
      s: d.s,
      v: d.v,
      drop: false,
      dropFinal: d.drop,
      x: sx,
      y: sy,
-     vx: (tx - sx) / T * 1.3,
-     vy: (ty - sy) / T * 1.3,
-     a: Math.random() * 6,
-     va: (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 10),
+     vx: (tx - sx) / T,
+     vy: (ty - sy) / T,
+     h: 20,
+     vh: 780 + Math.random() * 220,
+     lands: 0,
+     a: 0,
+     q: qnorm([ Math.random() - .5, Math.random() - .5, Math.random() - .5, Math.random() - .5 ]),
+     w: vmul(vnorm([ Math.random() - .5, Math.random() - .5, Math.random() - .5 ]), 6 + Math.random() * 6),
      r: r,
      moving: true,
      shown: rnd(d.s),
      tick: 0,
      pop: 1
     };
+    o.labels = labelsFor(o);
+    o.qt = setTop(o);
+    const rv = () => vnorm([ Math.random() - .5, Math.random() - .5, Math.random() - .5 ]), sg = () => Math.random() < .5 ? -1 : 1;
+    o.ax1 = rv();
+    o.ax2 = rv();
+    o.th1 = sg() * (3 + Math.random() * 2) * Math.PI;
+    o.th2 = sg() * (2 + Math.random() * 2) * Math.PI;
+    o.Tr = 1.9 + Math.random() * .35;
+    o.q = o.qt;
+    return o;
    });
    const sparks = [];
    let last = 0, t0 = 0, settledAt = 0, closed = false;
@@ -275,7 +471,7 @@
      const a = Math.random() * 6.283, v = 200 + Math.random() * 420;
      sparks.push({
       x: W / 2,
-      y: H * .42,
+      y: H * .26,
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v - 120,
       life: 1,
@@ -310,42 +506,61 @@
      if (d.moving) {
       d.x += d.vx * dt;
       d.y += d.vy * dt;
-      d.a += d.va * dt;
-      const f = Math.pow(.12, dt);
-      d.vx *= f;
-      d.vy *= f;
-      d.va *= Math.pow(.2, dt);
-      if (d.x < r) {
-       d.x = r;
+      const pr = Math.min(1, (t - t0) / (d.Tr * 1e3)), ez = Math.pow(1 - pr, 2.2);
+      d.q = qnorm(qmul(qmul(qaxis(d.ax1, d.th1 * ez), qaxis(d.ax2, d.th2 * ez)), d.qt));
+      d.vh -= 2300 * dt;
+      d.h += d.vh * dt;
+      if (d.h <= 0) {
+       d.h = 0;
+       if (d.vh < -150 && d.lands < 3) {
+        d.vh = -d.vh * .42;
+        d.lands++;
+        d.vx *= .6;
+        d.vy *= .6;
+        } else d.vh = 0;
+      }
+      if (d.h === 0 && d.vh === 0) {
+       const f = Math.pow(.03, dt);
+       d.vx *= f;
+       d.vy *= f;
+      }
+      if (d.x < r * 1.2) {
+       d.x = r * 1.2;
        d.vx = Math.abs(d.vx) * .6;
       }
-      if (d.x > W - r) {
-       d.x = W - r;
+      if (d.x > W - r * 1.2) {
+       d.x = W - r * 1.2;
        d.vx = -Math.abs(d.vx) * .6;
       }
-      if (d.y < r + 60) {
-       d.y = r + 60;
+      if (d.y < H * .36 + r) {
+       d.y = H * .36 + r;
        d.vy = Math.abs(d.vy) * .6;
       }
-      if (d.y > H - r && t - t0 > 350) {
-       d.y = H - r;
+      if (d.y > H * .78 - r && d.lands > 0) {
+       d.y = H * .78 - r;
        d.vy = -Math.abs(d.vy) * .6;
       }
-      d.tick += dt;
-      if (d.tick > .07) {
-       d.tick = 0;
-       d.shown = rnd(d.s);
-      }
       const sp = Math.hypot(d.vx, d.vy);
-      if (sp < 45 && t - t0 > 650 || t - t0 > 2200) {
+      if (t - t0 >= d.Tr * 1e3) {
+       d.h = 0;
        d.moving = false;
-       d.shown = d.v;
+       d.settleT = t;
+       d.q = d.qt;
+       d.q0 = d.qt;
+       d.vh = 0;
+       d.vx = d.vy = 0;
+      } else moving++;
+     } else if (d.settleT) {
+      const k = Math.min(1, (t - d.settleT) / 380);
+      d.q = qslerp(d.q0, d.qt, 1 - Math.pow(1 - k, 3));
+      if (k < 1) moving++; else if (!d.popT) {
        d.popT = t;
        d.drop = d.dropFinal;
-      } else moving++;
-     } else if (d.popT) {
-      const k = (t - d.popT) / 260;
-      d.pop = k < 1 ? 1 + .25 * Math.sin(k * Math.PI) : 1;
+      }
+      if (d.popT) {
+       const kk = (t - d.popT) / 260;
+       d.pop = kk < 1 ? 1 + .18 * Math.sin(kk * Math.PI) : 1;
+      }
      }
     }
     for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
