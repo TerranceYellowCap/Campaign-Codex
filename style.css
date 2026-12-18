@@ -155,7 +155,7 @@ nav.tabs button[aria-selected="true"]::after{content:"";position:absolute;bottom
 .wp h3{font-size:16px;overflow-wrap:anywhere}
 .wp.abandoned h3{text-decoration:line-through;opacity:.6}
 .cond{font-style:italic;color:var(--green);font-size:14px}
-.wp p{margin:4px 0 0;color:var(--ink2);font-size:15px;overflow-wrap:anywhere}
+.wp p{margin:4px 0 0;color:var(--ink2);font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
 .kids{margin-left:16px;padding-left:22px;border-left:2px dashed var(--gold)}
 .kids>.node>.wp{position:relative}
 .kids>.node>.wp::before{content:"";position:absolute;left:-24px;top:28px;width:22px;border-top:2px dashed var(--gold)}
@@ -1097,3 +1097,5 @@ nav.tabs button[aria-selected="true"]::after{animation:none}
 .chap h3 .chT{flex:1;min-width:0}
 .chap .chn{font-size:12px;font-weight:600;white-space:nowrap}
 .rgbar{display:flex;gap:8px;flex-wrap:wrap}
+.binrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.binmeta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px}.binmeta small{color:var(--muted);font-size:12px}

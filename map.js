@@ -1146,7 +1146,7 @@
   world.appendChild(d);
   setTimeout(() => d.remove(), 1300);
  }
- const WX = [ [ "sunny", "Sunny" ], [ "rain", "Rain" ], [ "storm", "Storm" ], [ "snow", "Snow" ], [ "hail", "Hail" ], [ "fog", "Fog" ], [ "sand", "Sandstorm" ], [ "ash", "Ash" ], [ "leaves", "Leaves" ], [ "petals", "Petals" ], [ "fireflies", "Fireflies" ], [ "motes", "Magic motes" ], [ "night", "Night" ] ];
+ const WX = [ [ "sunny", "Sunny" ], [ "rain", "Rain" ], [ "storm", "Storm" ], [ "snow", "Snow" ], [ "hail", "Hail" ], [ "fog", "Fog" ], [ "sand", "Sandstorm" ], [ "ash", "Ash" ], [ "leaves", "Leaves" ], [ "petals", "Petals" ], [ "fireflies", "Fireflies" ], [ "motes", "Magic motes" ], [ "aurora", "Aurora" ], [ "night", "Night" ] ];
  const W = {
   L: [],
   sky: [],
@@ -1213,6 +1213,7 @@
    petals: 22,
    fireflies: 22,
    motes: 34,
+   aurora: 38,
    night: 0
   }[type] || 0;
   const n = Math.round(base * a * (type === "fog" ? Math.sqrt(area) : area));
@@ -1226,6 +1227,91 @@
    c: Math.random()
   });
   return Lr;
+ }
+ const AUR = [ {
+  c: [ 80, 255, 150 ],
+  y: .34,
+  h: .42,
+  f1: 1.3,
+  f2: 3.1,
+  f3: 7,
+  s1: .35,
+  s2: .6,
+  s3: 1.1,
+  p: 0,
+  k: 1
+ }, {
+  c: [ 60, 225, 215 ],
+  y: .55,
+  h: .36,
+  f1: 1.9,
+  f2: 4.3,
+  f3: 9,
+  s1: -.28,
+  s2: .5,
+  s3: -.9,
+  p: 2,
+  k: .75
+ }, {
+  c: [ 175, 110, 255 ],
+  y: .74,
+  h: .3,
+  f1: 1.1,
+  f2: 3.7,
+  f3: 6,
+  s1: .22,
+  s2: -.45,
+  s3: .8,
+  p: 4,
+  k: .6
+ } ];
+ function auroraSprites() {
+  return AUR.map(b => {
+   const c = document.createElement("canvas");
+   c.width = 1;
+   c.height = 64;
+   const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 64), rg = a => `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${a})`;
+   gr.addColorStop(0, rg(0));
+   gr.addColorStop(.4, rg(.18));
+   gr.addColorStop(.78, rg(.7));
+   gr.addColorStop(.92, rg(1));
+   gr.addColorStop(1, rg(0));
+   g.fillStyle = gr;
+   g.fillRect(0, 0, 1, 64);
+   return c;
+  });
+ }
+ function auroraDraw(ctx, L, t, ox, oy, w, h, a) {
+  if (!L.oc) {
+   L.oc = document.createElement("canvas");
+   L.spr = auroraSprites();
+  }
+  const sc = Math.max(3, Math.ceil(Math.max(w, h) / 220)), ow = Math.max(8, Math.ceil(w / sc)), oh = Math.max(8, Math.ceil(h / sc));
+  const oc = L.oc;
+  if (oc.width !== ow || oc.height !== oh) {
+   oc.width = ow;
+   oc.height = oh;
+  }
+  const o = oc.getContext("2d"), tt = t / 1e3;
+  o.clearRect(0, 0, ow, oh);
+  o.globalCompositeOperation = "lighter";
+  AUR.forEach((b, bi) => {
+   for (let x = 0; x < ow; x++) {
+    const u = x / ow;
+    const yc = oh * (b.y + .13 * Math.sin(u * b.f1 * 6.283 + tt * b.s1 + b.p) + .06 * Math.sin(u * b.f2 * 6.283 - tt * b.s2 + b.p * 2));
+    const ray = .5 + .5 * Math.sin(u * b.f3 * 6.283 + tt * b.s3 + bi * 1.7) * Math.sin(u * 2.3 * 6.283 - tt * .4 + b.p);
+    const hh = oh * b.h * (.75 + .35 * Math.sin(u * 8 + tt * .7 + bi * 2));
+    o.globalAlpha = Math.max(0, Math.min(1, (.32 + .2 * a) * (.25 + ray) * b.k));
+    o.drawImage(L.spr[bi], 0, 0, 1, 64, x, yc - hh * .55, 1, hh);
+   }
+  });
+  o.globalAlpha = 1;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(oc, ox, oy, w, h);
+  ctx.restore();
  }
  function wxFrame(t) {
   W.raf = 0;
@@ -1271,6 +1357,7 @@
    if (ty === "snow") tint(`rgba(220,230,255,${.05 * a})`);
    if (ty === "sand") tint(`rgba(190,140,70,${.1 + .07 * a})`);
    if (ty === "ash") tint(`rgba(60,40,30,${.08 * a})`);
+   if (ty === "aurora") tint(`rgba(3,9,30,${.2 + .07 * a})`);
   }
   const nt = has("night");
   if (nt) {
@@ -1282,7 +1369,7 @@
    ctx.fillStyle = g;
    ctx.fillRect(ox, oy, Wd * s, Ht * s);
   }
-  if (nt || has("storm")) {
+  if (nt || has("storm") || has("aurora")) {
    ctx.globalCompositeOperation = "destination-out";
    for (const e of m.elements || []) {
     if (e.type !== "torch" || !visible(e)) continue;
@@ -1321,9 +1408,20 @@
    }
    ctx.globalCompositeOperation = "source-over";
   }
+  for (const L of W.L) if (L.type === "aurora") auroraDraw(ctx, L, t, ox, oy, Wd * s, Ht * s, L.amt);
   for (const L of W.L) {
    const a = L.amt, ty = L.type;
    for (const p of L.ps) {
+    if (ty === "aurora") {
+     const px = X(p.x), py = Y(p.y), tw = .25 + .75 * Math.sin(t * .0016 * (.6 + p.z) + p.ph * 5) ** 2, r = Math.max(.8, 1.5 * p.z * s);
+     ctx.globalAlpha = .75 * tw * (p.c > .85 ? 1 : .65);
+     ctx.fillStyle = p.c > .7 ? "#d8e8ff" : "#ffffff";
+     ctx.beginPath();
+     ctx.arc(px, py, r, 0, 6.283);
+     ctx.fill();
+     ctx.globalAlpha = 1;
+     continue;
+    }
     if (ty === "rain" || ty === "storm") {
      const vy = (ty === "storm" ? 1100 : 850) * p.z, vx = ty === "storm" ? 180 : 70;
      p.y += vy * dt;

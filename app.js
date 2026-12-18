@@ -726,6 +726,9 @@
   undoStep(k === "y" || k === "z" && e.shiftKey);
  });
  async function putItem(it, opt) {
+  if (it.kind !== "bin" && (state.pub["bin-" + it.id] || state.sec["bin-" + it.id])) await delItem(state.pub["bin-" + it.id] || state.sec["bin-" + it.id], {
+   noUndo: true
+  });
   if (!(opt && opt.noUndo)) recordUndo(it.id, byId(it.id));
   const wasSec = !!state.sec[it.id], wasPub = !!state.pub[it.id];
   if (it.secret) {
@@ -755,7 +758,44 @@
    return true;
   }
  }
+ const BIN_K = [ "campaign", "story", "route", "lore", "quest", "character", "journal", "map", "monster", "event", "island", "anim" ];
+ const BIN_L = {
+  campaign: [ "Campaign", "📚" ],
+  story: [ "Chapter", "📖" ],
+  route: [ "Route", "⑂" ],
+  lore: [ "Lore card", "📜" ],
+  quest: [ "Quest", "❗" ],
+  character: [ "Character", "🧝" ],
+  journal: [ "Journal entry", "✍️" ],
+  map: [ "Map", "🗺️" ],
+  monster: [ "Monster", "👹" ],
+  event: [ "Event", "✨" ],
+  island: [ "Island", "🏝️" ],
+  anim: [ "Animation", "🎞️" ]
+ };
+ const BIN_MS = 30 * 864e5;
+ async function binPut(it, extra) {
+  const b = Object.assign({
+   id: "bin-" + it.id,
+   kind: "bin",
+   secret: !!it.secret,
+   title: it.title || "Untitled",
+   binKind: it.kind,
+   item: JSON.parse(JSON.stringify(it)),
+   deletedAt: Date.now(),
+   createdBy: state.me || null,
+   campaignIds: it.kind === "campaign" ? [] : (it.campaignIds || []).slice()
+  }, extra || {});
+  await putItem(b, {
+   noUndo: true
+  });
+ }
+ function binList() {
+  const dm = state.role === "dm", ids = dm ? dmCampIds() : null;
+  return Object.values(source()).filter(i => i.kind === "bin" && i.item && (mine(i) || dm && hits(i, ids))).sort((a, b) => b.deletedAt - a.deletedAt);
+ }
  async function delItem(it, opt) {
+  if (!(opt && (opt.noUndo || opt.noBin)) && BIN_K.includes(it.kind)) await binPut(it, opt && opt.binExtra);
   if (!(opt && opt.noUndo)) recordUndo(it.id, byId(it.id));
   const sec = !!state.sec[it.id];
   delete state.pub[it.id];
@@ -1273,13 +1313,70 @@
   const sh = $(".sheet");
   if (sh) sh.scrollTop = y;
  }
+ function binAgo(t) {
+  const m = Math.max(1, Math.round((Date.now() - t) / 6e4));
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60);
+  if (h < 24) return h + " hour" + (h > 1 ? "s" : "") + " ago";
+  const d = Math.round(h / 24);
+  return d + " day" + (d > 1 ? "s" : "") + " ago";
+ }
+ async function openBin() {
+  if (sheet) return;
+  bundle = null;
+  for (const b of Object.values(source())) if (b.kind === "bin" && mine(b) && Date.now() - b.deletedAt > BIN_MS) await delItem(b, {
+   noUndo: true
+  });
+  const xs = binList();
+  const rows = xs.map(b => {
+   const L = BIN_L[b.binKind] || [ "Item", "📦" ], left = Math.max(1, Math.ceil((BIN_MS - (Date.now() - b.deletedAt)) / 864e5));
+   return `<div class="synccard binrow"><div class="binmeta"><b>${L[1]} ${esc(b.title || "Untitled")}</b><small>${L[0]} · deleted ${binAgo(b.deletedAt)} · ${left} day${left > 1 ? "s" : ""} left</small></div><div class="links"><button type="button" class="btn sm" data-act="binRestore" data-id="${esc(b.id)}">Restore</button><button type="button" class="btn ghost sm" data-act="binPurge" data-id="${esc(b.id)}">Delete forever</button></div></div>`;
+  }).join("");
+  $("#sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Recently deleted" style="--kc:var(--wax)"><div class="s-top"><span class="s-kind">RECENTLY DELETED</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="syncbody"><p class="sub" style="margin:0 0 12px">Deleted things stay here for 30 days. Restore puts them back where they were.</p>${rows || `<div class="synccard"><b>Nothing here</b><p>Anything you delete shows up here so you can bring it back.</p></div>`}</div></div></div>`;
+ }
+ async function binRestore(id) {
+  const b = source()[id];
+  if (!b || !b.item) return;
+  const it = JSON.parse(JSON.stringify(b.item));
+  it.updated = Date.now();
+  await putItem(it, {
+   noUndo: true
+  });
+  for (const cid of b.relinked || []) {
+   const o = source()[cid];
+   if (o && !(o.campaignIds || []).includes(it.id)) await putItem(Object.assign({}, o, {
+    campaignIds: (o.campaignIds || []).concat(it.id)
+   }), {
+    noUndo: true
+   });
+  }
+  for (const kid of b.kids || []) {
+   const o = source()[kid];
+   if (o && (o.parentId || "") === (it.parentId || "")) await putItem(Object.assign({}, o, {
+    parentId: it.id
+   }), {
+    noUndo: true
+   });
+  }
+  for (const sid of b.linkedFrom || []) {
+   const o = source()[sid];
+   if (o && !(o.links || []).includes(it.id)) await putItem(Object.assign({}, o, {
+    links: (o.links || []).concat(it.id)
+   }), {
+    noUndo: true
+   });
+  }
+  render.keep = true;
+  render();
+  toast("Restored " + (it.title || "item"));
+ }
  function openSync() {
   if (sheet) return;
   bundle = null;
   const cloud = state.mode === "cloud", S = stranded(), nc = S.filter(i => i.kind === "campaign").length;
   const stat = cloud ? `<div class="synccard ok"><b>✓ Synced to your account</b><p>Everything you change saves straight away. Open this same page on your phone, tablet or PC, signed in to the same account, and it's all there. Changes show up live on the other device, no refresh needed.</p></div>` : `<div class="synccard"><b>Only saved on this device</b><p>This happens when the page is opened from a downloaded copy (like the zip) or it couldn't connect. Open Campaign Codex from your account to sync. If you're already there, try reconnecting.</p><button class="btn sm" data-act="syncRetry">Reconnect</button></div>`;
   const strand = cloud && S.length ? `<div class="synccard warn"><b>Found stuff only saved on this device</b><p>${S.length} thing${S.length > 1 ? "s" : ""}${nc ? ` (${nc} campaign${nc > 1 ? "s" : ""})` : ""} from when this device was offline or on the zip. Move ${S.length > 1 ? "them" : "it"} into your account so every device sees ${S.length > 1 ? "them" : "it"}. If both have the same item, the newest edit wins.</p><button class="btn sm" data-act="syncMove">Move to my account</button></div>` : "";
-  $("#sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sync" style="--kc:var(--gold)"><div class="s-top"><span class="s-kind">SYNC & BACKUP</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="syncbody">${stat}${strand}\n <div class="synccard"><b>Backup file</b><p>Save everything (all campaigns, maps, characters, DM notes) to one file, or load one back in. It merges: newer edits win and nothing gets deleted.</p><div class="links"><button class="btn sm" data-act="syncBackup">Back up everything</button><button class="btn ghost sm" data-act="restore">Load a backup</button></div></div></div></div></div>`;
+  $("#sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sync" style="--kc:var(--gold)"><div class="s-top"><span class="s-kind">SYNC & BACKUP</span><button type="button" class="x" data-act="closeT" aria-label="Close">×</button></div><div class="syncbody">${stat}${strand}\n <div class="synccard"><b>Backup file</b><p>Save everything (all campaigns, maps, characters, DM notes) to one file, or load one back in. It merges: newer edits win and nothing gets deleted.</p><div class="links"><button class="btn sm" data-act="syncBackup">Back up everything</button><button class="btn ghost sm" data-act="restore">Load a backup</button></div></div>\n <div class="synccard"><b>Recently deleted</b><p>Deleted something by mistake? It stays here for 30 days.</p><div class="links"><button class="btn ghost sm" data-act="binOpen">Open Recently deleted</button></div></div></div></div></div>`;
  }
  function codeCard() {
   const p = state.players[state.me];
@@ -1294,7 +1391,7 @@
    if (!cs.length) return h + `<div class="empty" style="margin-top:16px">You're not in any campaigns yet. Give your DM your PlayerCode to get added.</div>`;
    return h + `<div style="height:16px"></div>` + tomes(cs, false);
   }
-  return head("Campaigns", "") + tomes(cs, canCreate("campaign")) + (canCreate("campaign") ? `<div class="links" style="margin-top:16px;justify-content:center"><button class="btn ghost sm" data-act="restore">Import a backup</button></div>` : "");
+  return head("Campaigns", "") + tomes(cs, canCreate("campaign")) + (canCreate("campaign") ? `<div class="links" style="margin-top:16px;justify-content:center"><button class="btn ghost sm" data-act="restore">Import a backup</button>${binList().length ? `<button class="btn ghost sm" data-act="binOpen">🗑 Recently deleted (${binList().length})</button>` : ""}</div>` : "");
  }
  function roster(c, dm) {
   const ps = c.players || [];
@@ -2356,6 +2453,31 @@
    backupAll();
    return;
   }
+  if (d.act === "binOpen") {
+   $("#sheetRoot").innerHTML = "";
+   openBin();
+   return;
+  }
+  if (d.act === "binRestore") {
+   await binRestore(d.id);
+   $("#sheetRoot").innerHTML = "";
+   openBin();
+   return;
+  }
+  if (d.act === "binPurge") {
+   if (t.dataset.armed !== "1") {
+    t.dataset.armed = "1";
+    t.textContent = "Really delete?";
+    return;
+   }
+   const b = source()[d.id];
+   if (b) await delItem(b, {
+    noUndo: true
+   });
+   $("#sheetRoot").innerHTML = "";
+   openBin();
+   return;
+  }
   if (d.act === "syncRetry") {
    location.reload();
    return;
@@ -2760,8 +2882,12 @@
     $("#sheetRoot").innerHTML = "";
     if (it) {
      await exitExample();
+     const binExtra = {};
+     if (it.kind === "campaign") binExtra.relinked = Object.values(source()).filter(o => o.kind !== "bin" && (o.campaignIds || []).includes(it.id)).map(o => o.id);
+     if (it.kind === "route") binExtra.kids = all("route").filter(o => o.parentId === it.id).map(o => o.id);
+     binExtra.linkedFrom = all("story").filter(o => (o.links || []).includes(it.id)).map(o => o.id);
      if (it.kind === "campaign") {
-      for (const o of Object.values(source())) if ((o.campaignIds || []).includes(it.id)) await putItem(Object.assign({}, o, {
+      for (const o of Object.values(source())) if (o.kind !== "bin" && (o.campaignIds || []).includes(it.id)) await putItem(Object.assign({}, o, {
        campaignIds: o.campaignIds.filter(c => c !== it.id)
       }));
       state.filter = "all";
@@ -2772,10 +2898,12 @@
      for (const o of all("story")) if ((o.links || []).includes(it.id)) await putItem(Object.assign({}, o, {
       links: o.links.filter(x => x !== it.id)
      }));
-     await delItem(it);
+     await delItem(it, {
+      binExtra: binExtra
+     });
     }
     render();
-    toast("Deleted");
+    toast("Deleted · find it in Recently deleted");
     return;
    }
   }
